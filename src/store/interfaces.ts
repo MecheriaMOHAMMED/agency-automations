@@ -54,6 +54,7 @@ export interface AlertStore {
   getRun(id: string): Run | undefined;
   /** The most recently finished run for a check date. */
   getLastRunForDate(checkDate: string): Run | undefined;
+  countRunsForDate(checkDate: string): number;
   addRunEvent(event: RunEvent): void;
   listRunEvents(runId: string): RunEvent[];
   addRunItems(items: RunItem[]): void;
