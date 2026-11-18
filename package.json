@@ -1,0 +1,30 @@
+{
+  "name": "ad-checker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Morning ad-account watcher: checks ad sets against agency rules and posts one digest of exceptions. Read-only.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "seed": "tsx src/cli.ts seed",
+    "check": "tsx src/cli.ts check",
+    "digest": "tsx src/cli.ts digest",
+    "preview": "tsx src/cli.ts preview",
+    "demo": "tsx src/cli.ts demo",
+    "ack": "tsx src/cli.ts ack",
+    "snooze": "tsx src/cli.ts snooze",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}
