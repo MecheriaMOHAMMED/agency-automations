@@ -1,0 +1,716 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`gate 1: snapshots > slack: all_clear 1`] = `
+{
+  "blocks": [
+    {
+      "text": {
+        "text": "*Morning check* · 5 accounts · all clear.",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "elements": [
+        {
+          "text": "Sample data",
+          "type": "mrkdwn",
+        },
+      ],
+      "type": "context",
+    },
+  ],
+  "text": "Morning check · 5 accounts · all clear. (Sample data)",
+}
+`;
+
+exports[`gate 1: snapshots > slack: all_failed 1`] = `
+{
+  "blocks": [
+    {
+      "text": {
+        "text": "*Morning check did not run. Could not reach any account.*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "elements": [
+        {
+          "text": "Sample data",
+          "type": "mrkdwn",
+        },
+      ],
+      "type": "context",
+    },
+  ],
+  "text": "Morning check did not run. Could not reach any account. (Sample data)",
+}
+`;
+
+exports[`gate 1: snapshots > slack: demo 1`] = `
+{
+  "blocks": [
+    {
+      "text": {
+        "text": "*Morning check* · 5 accounts · 5 alerts across 4 accounts",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "text": {
+        "text": "*Bright Dental Group*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*CPA over limit* · Implants – Broad  \`254f\`
+CPA $112 over 5 days (limit $70, spend $560)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:254f",
+      "elements": [
+        {
+          "action_id": "ack:254f",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+        {
+          "action_id": "snooze1:254f",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+        {
+          "action_id": "snooze3:254f",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+        {
+          "action_id": "snooze7:254f",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "text": {
+        "text": "*Low CTR* · Hygiene Check-up  \`ec2a\`
+CTR 0.35% over 7 days (floor 0.60%)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:ec2a",
+      "elements": [
+        {
+          "action_id": "ack:ec2a",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+        {
+          "action_id": "snooze1:ec2a",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+        {
+          "action_id": "snooze3:ec2a",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+        {
+          "action_id": "snooze7:ec2a",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "text": {
+        "text": "*Nova Analytics*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*Overspend* · Trial – Retargeting  \`b450\`
+Spent $420 yesterday (cap $300)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:b450",
+      "elements": [
+        {
+          "action_id": "ack:b450",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+        {
+          "action_id": "snooze1:b450",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+        {
+          "action_id": "snooze3:b450",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+        {
+          "action_id": "snooze7:b450",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "text": {
+        "text": "*Northwind Outdoor*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*Budget pace* · Monthly budget  \`f2ca\`
+On pace for $11,639 against a $9,000 budget (+29%)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:f2ca",
+      "elements": [
+        {
+          "action_id": "ack:f2ca",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+        {
+          "action_id": "snooze1:f2ca",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+        {
+          "action_id": "snooze3:f2ca",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+        {
+          "action_id": "snooze7:f2ca",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "text": {
+        "text": "*Peak Gyms*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*No delivery* · Jan Offer – LAL  \`4492\`
+Active, no spend for 3 days",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:4492",
+      "elements": [
+        {
+          "action_id": "ack:4492",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "4492",
+        },
+        {
+          "action_id": "snooze1:4492",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "4492",
+        },
+        {
+          "action_id": "snooze3:4492",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "4492",
+        },
+        {
+          "action_id": "snooze7:4492",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "4492",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "elements": [
+        {
+          "text": "1 account clear.",
+          "type": "mrkdwn",
+        },
+      ],
+      "type": "context",
+    },
+    {
+      "elements": [
+        {
+          "text": "Sample data",
+          "type": "mrkdwn",
+        },
+      ],
+      "type": "context",
+    },
+  ],
+  "text": "Morning check · 5 accounts · 5 alerts across 4 accounts (Sample data)",
+}
+`;
+
+exports[`gate 1: snapshots > slack: some_failed 1`] = `
+{
+  "blocks": [
+    {
+      "text": {
+        "text": "*Could not check: Peak Gyms.*
+Peak Gyms: Ad platform request timed out.",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*Morning check* · 4 accounts · 4 alerts across 3 accounts",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "text": {
+        "text": "*Bright Dental Group*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*CPA over limit* · Implants – Broad  \`254f\`
+CPA $112 over 5 days (limit $70, spend $560)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:254f",
+      "elements": [
+        {
+          "action_id": "ack:254f",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+        {
+          "action_id": "snooze1:254f",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+        {
+          "action_id": "snooze3:254f",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+        {
+          "action_id": "snooze7:254f",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "254f",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "text": {
+        "text": "*Low CTR* · Hygiene Check-up  \`ec2a\`
+CTR 0.35% over 7 days (floor 0.60%)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:ec2a",
+      "elements": [
+        {
+          "action_id": "ack:ec2a",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+        {
+          "action_id": "snooze1:ec2a",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+        {
+          "action_id": "snooze3:ec2a",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+        {
+          "action_id": "snooze7:ec2a",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "ec2a",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "text": {
+        "text": "*Nova Analytics*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*Overspend* · Trial – Retargeting  \`b450\`
+Spent $420 yesterday (cap $300)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:b450",
+      "elements": [
+        {
+          "action_id": "ack:b450",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+        {
+          "action_id": "snooze1:b450",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+        {
+          "action_id": "snooze3:b450",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+        {
+          "action_id": "snooze7:b450",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "b450",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "text": {
+        "text": "*Northwind Outdoor*",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "text": {
+        "text": "*Budget pace* · Monthly budget  \`f2ca\`
+On pace for $11,639 against a $9,000 budget (+29%)",
+        "type": "mrkdwn",
+      },
+      "type": "section",
+    },
+    {
+      "block_id": "alert:f2ca",
+      "elements": [
+        {
+          "action_id": "ack:f2ca",
+          "text": {
+            "text": "Acknowledge",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+        {
+          "action_id": "snooze1:f2ca",
+          "text": {
+            "text": "Snooze 1 day",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+        {
+          "action_id": "snooze3:f2ca",
+          "text": {
+            "text": "Snooze 3 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+        {
+          "action_id": "snooze7:f2ca",
+          "text": {
+            "text": "Snooze 7 days",
+            "type": "plain_text",
+          },
+          "type": "button",
+          "value": "f2ca",
+        },
+      ],
+      "type": "actions",
+    },
+    {
+      "type": "divider",
+    },
+    {
+      "elements": [
+        {
+          "text": "1 account clear.",
+          "type": "mrkdwn",
+        },
+      ],
+      "type": "context",
+    },
+    {
+      "elements": [
+        {
+          "text": "Sample data",
+          "type": "mrkdwn",
+        },
+      ],
+      "type": "context",
+    },
+  ],
+  "text": "Could not check: Peak Gyms. Morning check · 4 accounts · 4 alerts across 3 accounts (Sample data)",
+}
+`;
+
+exports[`gate 1: snapshots > text: all_clear 1`] = `
+"Morning check · 5 accounts · all clear.
+
+Sample data
+"
+`;
+
+exports[`gate 1: snapshots > text: all_failed 1`] = `
+"Morning check did not run. Could not reach any account.
+
+Sample data
+"
+`;
+
+exports[`gate 1: snapshots > text: demo 1`] = `
+"Morning check · 5 accounts · 5 alerts across 4 accounts
+
+Bright Dental Group
+  [254f] CPA over limit · Implants – Broad
+         CPA $112 over 5 days (limit $70, spend $560)
+  [ec2a] Low CTR · Hygiene Check-up
+         CTR 0.35% over 7 days (floor 0.60%)
+
+Nova Analytics
+  [b450] Overspend · Trial – Retargeting
+         Spent $420 yesterday (cap $300)
+
+Northwind Outdoor
+  [f2ca] Budget pace · Monthly budget
+         On pace for $11,639 against a $9,000 budget (+29%)
+
+Peak Gyms
+  [4492] No delivery · Jan Offer – LAL
+         Active, no spend for 3 days
+
+1 account clear.
+
+Sample data
+"
+`;
+
+exports[`gate 1: snapshots > text: some_failed 1`] = `
+"Could not check: Peak Gyms.
+  Peak Gyms: Ad platform request timed out.
+
+Morning check · 4 accounts · 4 alerts across 3 accounts
+
+Bright Dental Group
+  [254f] CPA over limit · Implants – Broad
+         CPA $112 over 5 days (limit $70, spend $560)
+  [ec2a] Low CTR · Hygiene Check-up
+         CTR 0.35% over 7 days (floor 0.60%)
+
+Nova Analytics
+  [b450] Overspend · Trial – Retargeting
+         Spent $420 yesterday (cap $300)
+
+Northwind Outdoor
+  [f2ca] Budget pace · Monthly budget
+         On pace for $11,639 against a $9,000 budget (+29%)
+
+1 account clear.
+
+Sample data
+"
+`;

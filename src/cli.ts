@@ -1,7 +1,14 @@
 // CLI entry point. Thin: parses arguments, opens the store, calls library code, prints.
 // This is the only place that reads the wall clock, and only for run bookkeeping timestamps.
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { isValidDate } from './domain/dates.js';
+import type { Run } from './domain/types.js';
+import { renderHtml } from './digest/html.js';
 import { digestForRun } from './digest/load.js';
+import type { Digest } from './digest/model.js';
+import { postToSlack } from './digest/post.js';
+import { renderSlack } from './digest/slack.js';
 import { renderText } from './digest/text.js';
 import { acknowledge, snooze } from './runner/actions.js';
 import { runCheck } from './runner/check.js';
@@ -10,11 +17,14 @@ import { seedDemo } from './seed/generate.js';
 import { openSqliteStore, type SqliteStore } from './store/sqlite.js';
 
 export const DEMO_DB = 'demo.db';
+export const PREVIEW_PATH = 'out/digest.html';
 const SAMPLE_LABEL = 'Sample data';
 
 const USAGE = `Usage:
   npm run seed
-  npm run check -- --date YYYY-MM-DD [--fresh]
+  npm run check -- --date YYYY-MM-DD [--fresh] [--post]
+  npm run digest -- --date YYYY-MM-DD [--format text|slack|html]
+  npm run preview [-- --date YYYY-MM-DD]
   npm run ack -- <alert-id>
   npm run snooze -- <alert-id> --days N`;
 
@@ -45,17 +55,22 @@ function parseArgs(argv: string[]): Args {
   return { positional, flags };
 }
 
-function requireDate(args: Args): string {
+function dateFlag(args: Args, required: boolean): string | undefined {
   const date = args.flags.date;
-  if (typeof date !== 'string') throw new UsageError('--date is required (there is no default "today").');
-  if (!isValidDate(date)) throw new UsageError(`--date "${date}" is not a valid YYYY-MM-DD date.`);
+  if (date === undefined) {
+    if (required) throw new UsageError('--date is required (there is no default "today").');
+    return undefined;
+  }
+  if (typeof date !== 'string' || !isValidDate(date)) {
+    throw new UsageError(`--date "${String(date)}" is not a valid YYYY-MM-DD date.`);
+  }
   return date;
 }
 
-function withStore<T>(fn: (store: SqliteStore) => T): T {
+async function withStore<T>(fn: (store: SqliteStore) => T | Promise<T>): Promise<T> {
   const store = openSqliteStore(DEMO_DB);
   try {
-    return fn(store);
+    return await fn(store);
   } finally {
     store.close();
   }
@@ -63,8 +78,32 @@ function withStore<T>(fn: (store: SqliteStore) => T): T {
 
 const isSample = (store: SqliteStore): boolean => store.listAgencies().some((a) => a.id === AGENCY.id);
 
-function cmdSeed(): void {
-  withStore((store) => {
+const FORMATS = ['text', 'slack', 'html'] as const;
+type Format = (typeof FORMATS)[number];
+
+function render(d: Digest, format: Format): string {
+  if (format === 'slack') return JSON.stringify(renderSlack(d), null, 2) + '\n';
+  if (format === 'html') return renderHtml(d);
+  return renderText(d);
+}
+
+function storedRun(store: SqliteStore, date: string | undefined): Run {
+  const run = date ? store.getLastRunForDate(date) : store.getLatestRun();
+  if (run) return run;
+  throw new UsageError(
+    date
+      ? `No stored run for ${date}. Run "npm run check -- --date ${date}" first.`
+      : 'No stored run yet. Run "npm run check -- --date YYYY-MM-DD" first.',
+  );
+}
+
+function loadDotEnv(): void {
+  // Node's built-in .env loader (Node 20.12+). Values are never printed.
+  if (existsSync('.env') && typeof process.loadEnvFile === 'function') process.loadEnvFile('.env');
+}
+
+async function cmdSeed(): Promise<void> {
+  await withStore((store) => {
     const s = seedDemo(store);
     console.log(
       `Seeded ${DEMO_DB} for ${AGENCY.name}: ${s.clients} clients, ${s.adsets} ad sets, ` +
@@ -74,9 +113,9 @@ function cmdSeed(): void {
   });
 }
 
-function cmdCheck(args: Args): void {
-  const date = requireDate(args);
-  withStore((store) => {
+async function cmdCheck(args: Args): Promise<void> {
+  const date = dateFlag(args, true)!;
+  await withStore(async (store) => {
     const agency = store.listAgencies()[0];
     if (!agency) throw new UsageError(`No agency in ${DEMO_DB}. Run "npm run seed" first.`);
     if (args.flags.fresh) store.clearHistory();
@@ -84,7 +123,34 @@ function cmdCheck(args: Args): void {
       { source: store, alerts: store, rules: store.listRules(agency.id), timestamp: () => new Date().toISOString() },
       date,
     );
-    process.stdout.write(renderText(digestForRun(store, result.run, isSample(store))));
+    const digest = digestForRun(store, result.run, isSample(store));
+    process.stdout.write(renderText(digest));
+
+    if (args.flags.post) {
+      loadDotEnv();
+      const posted = await postToSlack(renderSlack(digest), process.env);
+      console.error(posted.sent ? 'Posted to Slack.' : posted.reason);
+    }
+  });
+}
+
+async function cmdDigest(args: Args): Promise<void> {
+  const date = dateFlag(args, true);
+  const format = (args.flags.format ?? 'text') as Format;
+  if (!FORMATS.includes(format)) throw new UsageError(`--format must be one of ${FORMATS.join(', ')}.`);
+  await withStore((store) => {
+    process.stdout.write(render(digestForRun(store, storedRun(store, date), isSample(store)), format));
+  });
+}
+
+async function cmdPreview(args: Args): Promise<void> {
+  const date = dateFlag(args, false);
+  await withStore((store) => {
+    const run = storedRun(store, date);
+    mkdirSync(dirname(PREVIEW_PATH), { recursive: true });
+    writeFileSync(PREVIEW_PATH, renderHtml(digestForRun(store, run, isSample(store))));
+    console.log(`Wrote ${PREVIEW_PATH} for the ${run.checkDate} check.`);
+    if (isSample(store)) console.log(SAMPLE_LABEL);
   });
 }
 
@@ -94,9 +160,9 @@ function alertIdArg(args: Args): string {
   return id.replace(/^\[|\]$/g, '');
 }
 
-function cmdAck(args: Args): void {
+async function cmdAck(args: Args): Promise<void> {
   const id = alertIdArg(args);
-  withStore((store) => {
+  await withStore((store) => {
     const r = acknowledge(store, id);
     if (!r.ok) throw new UsageError(r.reason);
     console.log(`Alert ${id} acknowledged. It stays hidden while it keeps firing.`);
@@ -104,12 +170,12 @@ function cmdAck(args: Args): void {
   });
 }
 
-function cmdSnooze(args: Args): void {
+async function cmdSnooze(args: Args): Promise<void> {
   const id = alertIdArg(args);
   const raw = args.flags.days;
   if (typeof raw !== 'string') throw new UsageError('--days N is required.');
   const days = Number(raw);
-  withStore((store) => {
+  await withStore((store) => {
     const r = snooze(store, id, days);
     if (!r.ok) throw new UsageError(r.reason);
     console.log(`Alert ${id} snoozed through ${r.alert.snoozedUntil}.`);
@@ -117,27 +183,25 @@ function cmdSnooze(args: Args): void {
   });
 }
 
-const COMMANDS: Record<string, (args: Args) => void> = {
+const COMMANDS: Record<string, (args: Args) => Promise<void>> = {
   seed: cmdSeed,
   check: cmdCheck,
+  digest: cmdDigest,
+  preview: cmdPreview,
   ack: cmdAck,
   snooze: cmdSnooze,
 };
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
   const name = args.positional[0];
   const command = name ? COMMANDS[name] : undefined;
   if (!command) {
-    if (name && ['digest', 'preview', 'demo'].includes(name)) {
-      console.error(`"${name}" is not built yet.`);
-    } else {
-      console.error(USAGE);
-    }
+    console.error(name === 'demo' ? '"demo" is not built yet.' : USAGE);
     return 1;
   }
   try {
-    command(args);
+    await command(args);
     return 0;
   } catch (err) {
     if (err instanceof UsageError) {
@@ -149,4 +213,4 @@ function main(argv: string[]): number {
   }
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

@@ -1,7 +1,15 @@
 // Plain-text digest, monospace friendly. SPEC section 10.
-import { plural, SAMPLE_LABEL, type Digest } from './model.js';
+import {
+  DID_NOT_RUN,
+  failedLine,
+  failedReason,
+  footerLines,
+  SAMPLE_LABEL,
+  summaryLine,
+  type Digest,
+} from './model.js';
 
-export const DID_NOT_RUN = 'Morning check did not run. Could not reach any account.';
+export { DID_NOT_RUN } from './model.js';
 
 export function renderText(d: Digest): string {
   const lines: string[] = [];
@@ -9,15 +17,15 @@ export function renderText(d: Digest): string {
   if (d.kind === 'did_not_run') {
     lines.push(DID_NOT_RUN);
   } else if (d.kind === 'all_clear') {
-    lines.push(`Morning check · ${plural(d.accounts, 'account')} · all clear.`);
+    lines.push(`Morning check · ${summaryLine(d)}`);
   } else {
-    if (d.failed.length > 0) {
-      lines.push(`Could not check: ${d.failed.map((f) => f.clientName).join(', ')}.`);
-      for (const f of d.failed) lines.push(`  ${f.clientName}: ${f.reason}.`);
+    const failed = failedLine(d);
+    if (failed) {
+      lines.push(failed);
+      for (const f of d.failed) lines.push(`  ${failedReason(f)}`);
       lines.push('');
     }
-    const across = d.alertCount === 0 ? '' : ` across ${plural(d.groups.length, 'account')}`;
-    lines.push(`Morning check · ${plural(d.accounts, 'account')} · ${plural(d.alertCount, 'alert')}${across}`);
+    lines.push(`Morning check · ${summaryLine(d)}`);
 
     for (const g of d.groups) {
       lines.push('', g.clientName);
@@ -27,12 +35,7 @@ export function renderText(d: Digest): string {
       }
     }
 
-    lines.push('', `${plural(d.clearCount, 'account')} clear.`);
-    if (d.suppressedCount > 0) lines.push(`${plural(d.suppressedCount, 'repeat alert')} not shown.`);
-    if (d.skippedRules.length > 0) {
-      const list = d.skippedRules.map((r) => `${r.ruleType} (${r.reason})`).join(', ');
-      lines.push(`${plural(d.skippedRules.length, 'rule')} skipped: ${list}.`);
-    }
+    lines.push('', ...footerLines(d));
   }
 
   if (d.sample) lines.push('', SAMPLE_LABEL);

@@ -133,3 +133,33 @@ export function buildDigest(input: DigestInput): Digest {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+// Shared wording, so every format says exactly the same thing.
+
+export const DID_NOT_RUN = 'Morning check did not run. Could not reach any account.';
+
+export type ReportDigest = Extract<Digest, { kind: 'report' }>;
+
+/** "5 accounts · 5 alerts across 4 accounts", or "5 accounts · all clear." */
+export function summaryLine(d: Exclude<Digest, { kind: 'did_not_run' }>): string {
+  if (d.kind === 'all_clear') return `${plural(d.accounts, 'account')} · all clear.`;
+  const across = d.alertCount === 0 ? '' : ` across ${plural(d.groups.length, 'account')}`;
+  return `${plural(d.accounts, 'account')} · ${plural(d.alertCount, 'alert')}${across}`;
+}
+
+/** "Could not check: Peak Gyms, Ledger & Co." or null. */
+export function failedLine(d: ReportDigest): string | null {
+  return d.failed.length === 0 ? null : `Could not check: ${d.failed.map((f) => f.clientName).join(', ')}.`;
+}
+
+export const failedReason = (f: FailedAccount): string => `${f.clientName}: ${f.reason}.`;
+
+export function footerLines(d: ReportDigest): string[] {
+  const lines = [`${plural(d.clearCount, 'account')} clear.`];
+  if (d.suppressedCount > 0) lines.push(`${plural(d.suppressedCount, 'repeat alert')} not shown.`);
+  if (d.skippedRules.length > 0) {
+    const list = d.skippedRules.map((r) => `${r.ruleType} (${r.reason})`).join(', ');
+    lines.push(`${plural(d.skippedRules.length, 'rule')} skipped: ${list}.`);
+  }
+  return lines;
+}

@@ -254,6 +254,7 @@ export function openSqliteStore(path: string): SqliteStore {
     lastRunForDate: db.prepare(
       `SELECT * FROM runs WHERE check_date = ? ORDER BY finished_at DESC, rowid DESC LIMIT 1`,
     ),
+    latestRun: db.prepare(`SELECT * FROM runs ORDER BY check_date DESC, finished_at DESC, rowid DESC LIMIT 1`),
     countRuns: db.prepare(`SELECT COUNT(*) AS n FROM runs WHERE check_date = ?`),
     addEvent: db.prepare(
       `INSERT INTO run_events (run_id, level, message, detail) VALUES (?, ?, ?, ?)`,
@@ -336,6 +337,10 @@ export function openSqliteStore(path: string): SqliteStore {
     },
     getLastRunForDate: (checkDate) => {
       const row = q.lastRunForDate.get(checkDate) as RunRow | undefined;
+      return row ? toRun(row) : undefined;
+    },
+    getLatestRun: () => {
+      const row = q.latestRun.get() as RunRow | undefined;
       return row ? toRun(row) : undefined;
     },
     countRunsForDate: (checkDate) => (q.countRuns.get(checkDate) as { n: number }).n,
