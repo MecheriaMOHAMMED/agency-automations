@@ -120,7 +120,7 @@ export function createPostgresStore(db: Db): PostgresStore {
 
     forAgency: (agencyId) => ({
       listClients: async () =>
-        (await db.query<ClientRow>(`SELECT * FROM clients WHERE agency_id = $1 ORDER BY seq`, [agencyId])).map(toClient),
+        (await db.query<ClientRow>(`SELECT * FROM clients WHERE agency_id = $1 AND watched ORDER BY seq`, [agencyId])).map(toClient),
       listAdsets: (clientId) => store.listAdsets(clientId),
       getMetrics: (adsetId, from, to) => store.getMetrics(adsetId, from, to),
     }),

@@ -103,6 +103,19 @@ code { font-family: var(--mono); font-size: 13px; background: var(--surface); bo
   table.connections td { display: block; border: 0; padding: 4px 0; text-align: left; }
   .actions { text-align: left; }
 }
+.alert-actions { margin-top: 8px; }
+.alert-actions form { margin: 0; }
+.small-btn { height: 30px; padding: 0 10px; font-size: 13px; }
+.small-select { height: 30px; width: auto; padding: 0 8px; font-size: 13px; }
+.sentence { line-height: 2.4; margin: 0; }
+input.inline { display: inline-block; width: 6.5em; height: 32px; margin: 0 4px; padding: 0 8px; font-family: var(--mono); }
+.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+pre.script { white-space: pre; overflow: auto; max-height: 320px; margin: 0; }
+@media (max-width: 640px) {
+  table.clients thead { display: none; }
+  table.clients tr { display: block; border-bottom: 1px solid var(--border); padding: 8px 0; }
+  table.clients td { display: block; border: 0; padding: 4px 0; }
+}
 h1, h2, p, td, li { overflow-wrap: anywhere; }
 @media (max-width: 640px) { main { padding-top: 24px; } .theme { margin-left: 0; } }
 `;

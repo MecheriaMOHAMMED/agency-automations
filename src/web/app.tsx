@@ -12,6 +12,8 @@ import {
 import type { FetchLike } from '../connections/types.js';
 import { Layout } from './layout.js';
 import { registerToolRoutes, toolReadiness } from './routes-tools.js';
+import { registerWatcherRoutes } from './routes-watcher.js';
+import { ensureDefaultRules } from '../watcher/rules-config.js';
 import {
   AgencySetupPage, HomePage, InvitePage, LoginPage, NotFoundPage, OwnerSetupPage, ProblemPage, TeamPage,
   type BootProblem,
@@ -172,6 +174,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
       currency: field(body, 'currency'), checkTime: field(body, 'checkTime'),
     };
     const problem = await saveMainAgency(db(), input);
+    if (!problem) await ensureDefaultRules(db());
     if (problem) {
       return render(c, 'About your agency',
         <AgencySetupPage error={problem} values={input} timezones={timezones()} currencies={CURRENCIES} />, { status: 400, narrow: true });
@@ -235,7 +238,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
     return c.redirect('/', 303);
   });
 
-  registerToolRoutes(app, {
+  const toolCtx = {
     db: deps.db!,
     appSecret: deps.appSecret ?? '',
     now: deps.now,
@@ -243,12 +246,14 @@ export function createApp(deps: AppDeps): Hono<Env> {
     render,
     requireOwner,
     field,
-    origin: (c) => {
+    origin: (c: Context<Env>) => {
       const u = new URL(c.req.url);
       const host = c.req.header('x-forwarded-host') ?? u.host;
       return `${isHttps(c) ? 'https' : u.protocol.replace(':', '')}://${host}`;
     },
-  });
+  };
+  registerToolRoutes(app, toolCtx);
+  registerWatcherRoutes(app, toolCtx);
 
   app.notFound((c) => render(c, 'Page not found', <NotFoundPage />, { status: 404, narrow: true }));
 

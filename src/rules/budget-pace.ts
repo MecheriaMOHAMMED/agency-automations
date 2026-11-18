@@ -1,7 +1,7 @@
 // 7.5 budget_pace: month-to-date spend plus the last 7 days' daily average, projected to month end,
 // above the client's monthly budget plus tolerance. Client level (adsetId null).
 import { daysRemainingInMonth, isFirstOfMonth, monthStart, subDays } from '../domain/dates.js';
-import { formatDollars } from '../domain/money.js';
+import { formatMoney } from '../domain/money.js';
 import type { RuleHit } from '../domain/types.js';
 import { lastDataDay, rowsBetween, rowsFor, totals } from './data.js';
 import { numParam } from './params.js';
@@ -39,7 +39,7 @@ export const budgetPace = defineRule<BudgetPaceParams>({
       severity: input.severity,
       clientId: input.client.id,
       adsetId: null,
-      headline: `On pace for ${formatDollars(projected)} against a ${formatDollars(budget)} budget (+${overPct}%)`,
+      headline: `On pace for ${formatMoney(projected, input.currency)} against a ${formatMoney(budget, input.currency)} budget (+${overPct}%)`,
       observed: { mtd_cents: mtd, projected_cents: projected, budget_cents: budget, over_pct: overPct },
       worseningKey: 'projected_cents',
     };

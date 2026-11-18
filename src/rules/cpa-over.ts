@@ -1,5 +1,5 @@
 // 7.2 cpa_over: cost per conversion over the window above the limit, or no conversions at all.
-import { formatDollars } from '../domain/money.js';
+import { formatMoney } from '../domain/money.js';
 import type { RuleHit } from '../domain/types.js';
 import { activeAdsets, totals, windowRows } from './data.js';
 import { intParam, optionalCentsMap } from './params.js';
@@ -32,7 +32,7 @@ export const cpaOver = defineRule<CpaOverParams>({
       if (t.conversions === 0) {
         hits.push({
           ...base,
-          headline: `No conversions in ${windowDays} days (spend ${formatDollars(t.spendCents)}, limit ${formatDollars(limit)})`,
+          headline: `No conversions in ${windowDays} days (spend ${formatMoney(t.spendCents, input.currency)}, limit ${formatMoney(limit, input.currency)})`,
           observed: { spend_cents: t.spendCents, conversions: 0, cpa_cents: null, limit_cents: limit },
           worseningKey: 'spend_cents',
         });
@@ -43,7 +43,7 @@ export const cpaOver = defineRule<CpaOverParams>({
       const cpa = Math.round(t.spendCents / t.conversions);
       hits.push({
         ...base,
-        headline: `CPA ${formatDollars(cpa)} over ${windowDays} days (limit ${formatDollars(limit)}, spend ${formatDollars(t.spendCents)})`,
+        headline: `CPA ${formatMoney(cpa, input.currency)} over ${windowDays} days (limit ${formatMoney(limit, input.currency)}, spend ${formatMoney(t.spendCents, input.currency)})`,
         observed: { spend_cents: t.spendCents, conversions: t.conversions, cpa_cents: cpa, limit_cents: limit },
         worseningKey: 'cpa_cents',
       });

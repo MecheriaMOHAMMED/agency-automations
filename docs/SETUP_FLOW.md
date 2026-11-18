@@ -103,7 +103,8 @@ Steps:
 |---|---|---|
 | `csv_missing_column` | The file has no column for *{field}*. | Pick the column for *{field}*, or add one to the file. |
 | `csv_bad_date` | Row {n} has a date the app can't read: "{value}". | Use dates like 2026-11-15. |
-| `csv_bad_number` | Row {n} has "{value}" where a number belongs. | Remove currency signs or text from that cell. |
+| `csv_bad_number` | Row {n} has "{value}" where a number belongs. | Remove text from that cell. Plain numbers like 1234.50 work (currency signs and thousands commas are accepted). |
+| `csv_empty` | This file has no rows. | Export the report again with at least one day of results, then upload it. |
 
 ## 6. Slack (about 3 minutes)
 

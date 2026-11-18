@@ -184,7 +184,10 @@ describe('wizard, connections page and sample data (through the app)', () => {
     expect(raw[0]!.last4).toBe('cdef');
     const conns = await (await get('/connections', cookie)).text();
     expect(conns).toContain('Connected');
-    expect(await (await get('/', cookie)).text()).toContain('Ready');
+    // Not ready until a client is watched; the discovered accounts wait on the Clients page.
+    expect(await (await get('/', cookie)).text()).not.toContain('>Ready<');
+    const clients = await (await get('/clients', cookie)).text();
+    for (const n of ['Northwind Outdoor', 'Bright Dental', 'Nova Analytics']) expect(clients).toContain(n);
   });
 
   it('a failing Meta test shows the catalogue message and fix, and Connections says it needs attention', async () => {

@@ -15,6 +15,10 @@ export interface RunDeps {
   timestamp: () => string;
   /** Recorded on the run so the app can tell the agency's runs from the sample agency's. */
   agencyId?: string;
+  /** Agency currency for headlines (default USD). */
+  currency?: string;
+  /** Use this id for the run (a scheduled run claims its id first). */
+  runId?: string;
 }
 
 export interface FailedClient {
@@ -85,7 +89,7 @@ export async function runCheck(deps: RunDeps, checkDate: string): Promise<RunRes
   const startedAt = deps.timestamp();
   const yesterday = subDays(checkDate, 1);
   const from = dataFrom(checkDate, deps.rules);
-  const runId = `${checkDate}-${String((await deps.alerts.countRunsForDate(checkDate)) + 1).padStart(3, '0')}`;
+  const runId = deps.runId ?? `${checkDate}-${String((await deps.alerts.countRunsForDate(checkDate)) + 1).padStart(3, '0')}`;
 
   const events: RunEventDetail[] = [];
   const failed: FailedClient[] = [];
@@ -114,7 +118,7 @@ export async function runCheck(deps: RunDeps, checkDate: string): Promise<RunRes
         continue;
       }
 
-      const evaluation = evaluateClient({ checkDate, client, adsets, metrics }, deps.rules);
+      const evaluation = evaluateClient({ checkDate, client, adsets, metrics, ...(deps.currency ? { currency: deps.currency } : {}) }, deps.rules);
       hits.push(...evaluation.hits);
       skipped.push(...evaluation.skipped);
       checkedIds.add(client.id);

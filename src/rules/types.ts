@@ -8,6 +8,8 @@ export interface ClientData {
   client: Client;
   adsets: readonly Adset[];
   metrics: Readonly<Record<string, readonly DailyMetric[]>>;
+  /** ISO currency of the agency, for headlines. Defaults to USD. */
+  currency?: string;
 }
 
 export interface RuleInput<P> extends ClientData {

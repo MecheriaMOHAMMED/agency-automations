@@ -7,7 +7,8 @@ import { openDb, type Db } from '../store/db.js';
 import { migrate } from '../store/migrate.js';
 import { createApp } from './app.js';
 import type { BootProblem } from './pages.js';
-import { checkSecret } from './vault.js';
+import { checkSecret, createVault } from './vault.js';
+import { startScheduler } from '../scheduler/index.js';
 
 const now = (): Date => new Date();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -34,6 +35,9 @@ async function boot(): Promise<{ db: Db | null; bootProblem: BootProblem | null 
 const { db, bootProblem } = await boot();
 const app = createApp({ db, bootProblem, now, appSecret: process.env.APP_SECRET ?? '' });
 const port = Number(process.env.PORT ?? 3000);
+if (db && !bootProblem) {
+  startScheduler({ db, vault: createVault(db, process.env.APP_SECRET ?? '', now), fetch: (u, i) => fetch(u, i), now });
+}
 serve({ fetch: app.fetch, port }, () => {
   console.log(`[web] listening on port ${port}${bootProblem ? ` (setup problem: ${bootProblem})` : ''}`);
 });

@@ -14,7 +14,19 @@ export const Figures = (props: { text: string }) => (
   </>
 );
 
-const Item = (props: { item: DigestItem }) => (
+const Actions = (props: { id: string }) => (
+  <div class="row-gap alert-actions">
+    <form method="post" action={`/alerts/${props.id}/ack`}><button class="btn small-btn" type="submit">Acknowledge</button></form>
+    <form method="post" action={`/alerts/${props.id}/snooze`} class="row-gap">
+      <select name="days" aria-label="Snooze for" class="small-select">
+        <option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option>
+      </select>
+      <button class="btn small-btn" type="submit">Snooze</button>
+    </form>
+  </div>
+);
+
+const Item = (props: { item: DigestItem; actions?: boolean }) => (
   <li class="alert-row">
     <div class="alert-meta">
       <span class="label">{props.item.category}</span>
@@ -23,10 +35,11 @@ const Item = (props: { item: DigestItem }) => (
     </div>
     <p class="alert-subject">{props.item.subject}</p>
     <p class="muted alert-headline"><Figures text={props.item.headline} /></p>
+    {props.actions ? <Actions id={props.item.alertId} /> : null}
   </li>
 );
 
-export const DigestView = (props: { digest: Digest }) => {
+export const DigestView = (props: { digest: Digest; actions?: boolean }) => {
   const d = props.digest;
   if (d.kind === 'did_not_run') {
     return (
@@ -57,7 +70,7 @@ export const DigestView = (props: { digest: Digest }) => {
       {d.groups.map((g) => (
         <section class="card" aria-label={g.clientName}>
           <h2>{g.clientName}</h2>
-          <ul class="alerts">{g.items.map((i) => <Item item={i} />)}</ul>
+          <ul class="alerts">{g.items.map((i) => <Item item={i} actions={props.actions} />)}</ul>
         </section>
       ))}
       <div class="muted">{footerLines(d).map((l) => <p><Figures text={l} /></p>)}</div>

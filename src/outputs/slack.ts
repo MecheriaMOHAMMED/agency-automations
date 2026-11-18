@@ -1,5 +1,6 @@
 // Slack Web API (bot token). Phase 8: the generated app manifest link, token check, channel list and
 // test message. Posting digests and handling buttons arrive in Phase 9.
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fail, type FetchLike, type TestResult } from '../connections/types.js';
 
 export const SLACK_API = 'https://slack.com/api';
@@ -117,4 +118,53 @@ export async function testSlackPost(token: string, channel: SlackChannel, fetchI
   if (mapped) return mapped;
   if (!posted.ok) throw new Error(`Slack chat.postMessage failed: ${posted.error}`);
   return { ok: true, summary: `Posted a test message in #${channel.name}.`, details: { channelId: channel.id, channelName: channel.name, channelPrivate: channel.isPrivate } };
+}
+
+// ---------- Digest posting and buttons (Phase 9) ----------
+
+/** Posts a Block Kit message. Returns a catalogue result so the caller can record the outcome. */
+export async function postSlackMessage(
+  token: string, channelId: string, message: { text: string; blocks: unknown[] }, fetchImpl: FetchLike, channelName = '',
+): Promise<TestResult> {
+  const body = await call(fetchImpl, token, 'chat.postMessage', { channel: channelId, text: message.text, blocks: message.blocks });
+  const mapped = mapSlackError(body, channelName);
+  if (mapped) return mapped;
+  if (!body.ok) throw new Error(`Slack chat.postMessage failed: ${body.error}`);
+  return { ok: true, summary: `Posted the digest in #${channelName}.` };
+}
+
+/**
+ * Verifies a request from Slack (signing secret v0). Rejects a bad signature, and a timestamp more
+ * than 5 minutes from now, so a captured request can't be replayed.
+ */
+export function verifySlackSignature(
+  signingSecret: string, timestamp: string | undefined, rawBody: string, signature: string | undefined, nowSeconds: number,
+): boolean {
+  if (!signingSecret || !timestamp || !signature || !/^\d+$/.test(timestamp)) return false;
+  if (Math.abs(nowSeconds - Number(timestamp)) > 300) return false;
+  const expected = `v0=${createHmac('sha256', signingSecret).update(`v0:${timestamp}:${rawBody}`).digest('hex')}`;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export type SlackAction =
+  | { kind: 'ack'; alertId: string; user: string; responseUrl?: string }
+  | { kind: 'snooze'; days: number; alertId: string; user: string; responseUrl?: string };
+
+/** Reads the first button action from a block_actions payload. */
+export function parseSlackAction(payloadJson: string): SlackAction | null {
+  let p: { type?: string; user?: { id?: string; username?: string; name?: string }; actions?: { action_id?: string }[]; response_url?: string };
+  try {
+    p = JSON.parse(payloadJson);
+  } catch {
+    return null;
+  }
+  if (p.type !== 'block_actions') return null;
+  const actionId = p.actions?.[0]?.action_id ?? '';
+  const user = `slack:${p.user?.username ?? p.user?.name ?? p.user?.id ?? 'unknown'}`;
+  const m = /^(ack|snooze(1|3|7)):([a-f0-9]{4,64})$/.exec(actionId);
+  if (!m) return null;
+  const base = { alertId: m[3]!, user, ...(p.response_url ? { responseUrl: p.response_url } : {}) };
+  return m[1] === 'ack' ? { kind: 'ack', ...base } : { kind: 'snooze', days: Number(m[2]), ...base };
 }

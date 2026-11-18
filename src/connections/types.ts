@@ -2,7 +2,7 @@
 // for the user, or fails with a catalogued code whose message and fix the user sees.
 import { describeError, type ErrorCode } from './errors.js';
 
-export type ConnectionKind = 'meta_ads' | 'slack';
+export type ConnectionKind = 'meta_ads' | 'google_ads_script' | 'csv' | 'slack';
 
 export type TestResult =
   | { ok: true; summary: string; details?: Record<string, unknown> }

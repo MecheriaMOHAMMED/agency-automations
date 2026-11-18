@@ -7,8 +7,14 @@ import type { MetaAdAccount } from '../connectors/meta.js';
 import type { SlackChannel } from '../outputs/slack.js';
 import { CONTACT_EMAIL } from './contact.js';
 
-export const KIND_LABELS: Record<ConnectionKind, string> = { meta_ads: 'Meta Ads', slack: 'Slack' };
-const STEP_PATH: Record<ConnectionKind, string> = { meta_ads: '/setup/meta', slack: '/setup/slack' };
+export const KIND_LABELS: Record<ConnectionKind, string> = {
+  meta_ads: 'Meta Ads', google_ads_script: 'Google Ads', csv: 'CSV upload', slack: 'Slack',
+};
+const STEP_PATH: Record<ConnectionKind, string> = {
+  meta_ads: '/setup/meta', google_ads_script: '/setup/google-ads', csv: '/setup/csv', slack: '/setup/slack',
+};
+/** Kinds without a live test (the last import is the status). */
+const NO_TEST: ConnectionKind[] = ['csv'];
 
 export const Status = (props: { record: ConnectionRecord | null }) => {
   const r = props.record;
@@ -45,12 +51,16 @@ const Ext = (props: { href: string; children?: Child }) => (
 
 export interface SetupOverviewProps {
   meta: ConnectionRecord | null;
+  gads: ConnectionRecord | null;
+  csv: ConnectionRecord | null;
   slack: ConnectionRecord | null;
   sampleLoaded: boolean;
+  watchedClients: number;
 }
 
 export const SetupOverview = (props: SetupOverviewProps) => {
-  const watcherReady = props.meta?.status === 'ok';
+  const hasSource = [props.meta, props.gads, props.csv].some((r) => r?.status === 'ok');
+  const watcherReady = hasSource && props.watchedClients > 0;
   return (
     <div class="stack">
       <div>
@@ -65,15 +75,21 @@ export const SetupOverview = (props: SetupOverviewProps) => {
         <p class="muted">Checks every ad set against your rules each morning and sends one digest of what needs attention. About 10 minutes.</p>
         <ol class="steps">
           <li>
+            <span><b>Add your ad data.</b> At least one of these. The app reads results only and can't change your ads.</span>
             <div class="row-between"><a href="/setup/meta">Connect Meta Ads</a><Status record={props.meta} /></div>
-            <span class="muted">Needed. The app reads results only and can't change your ads.</span>
+            <div class="row-between"><a href="/setup/google-ads">Connect Google Ads</a><Status record={props.gads} /></div>
+            <div class="row-between"><a href="/setup/csv">Upload a CSV</a><Status record={props.csv} /></div>
+          </li>
+          <li>
+            <div class="row-between"><a href="/clients">Choose clients to watch</a>
+              <span class="status"><span class={props.watchedClients > 0 ? 'dot on' : 'dot'} aria-hidden="true" />{props.watchedClients > 0 ? `${props.watchedClients} watched` : 'None yet'}</span></div>
+            <span class="muted">Tick the accounts and enter monthly budgets. Then check the numbers on the <a href="/rules">Rules</a> page.</span>
           </li>
           <li>
             <div class="row-between"><a href="/setup/slack">Connect Slack</a><Status record={props.slack} /></div>
             <span class="muted">Optional. Without it, the digest is shown here in the app.</span>
           </li>
         </ol>
-        <p class="muted">Google Ads and CSV upload come with the next update.</p>
       </section>
       <section class="grid" aria-label="Other tools">
         <div class="card stack">
@@ -209,7 +225,7 @@ export const ConnectionsPage = (props: { records: Record<ConnectionKind, Connect
               <td data-label="Status"><Status record={r} /></td>
               <td data-label="Last test" class="muted small">{r?.lastTestAt ? r.lastTestAt.replace('T', ' ').slice(0, 16) + ' UTC' : 'Never'}</td>
               <td class="actions">
-                {r ? (
+                {r && !NO_TEST.includes(kind) ? (
                   <form method="post" action={`/connections/${kind}/test`} style="display:inline"><button class="btn" type="submit">Test</button></form>
                 ) : null}
                 <a class="btn" href={STEP_PATH[kind]}>{r ? 'Fix' : 'Set up'}</a>

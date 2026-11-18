@@ -8,7 +8,10 @@ import { digestForRun } from '../digest/load.js';
 import { listSlackChannels, slackManifestUrl, testSlackPost, testSlackToken, validateSigningSecret, type SlackChannel } from '../outputs/slack.js';
 import { createPostgresStore } from '../store/postgres.js';
 import type { Db } from '../store/db.js';
-import { MAIN_AGENCY_ID } from './agency.js';
+import { getMainAgency } from './agency.js';
+import { googleAdsStatus } from '../connectors/google-ads.js';
+import { localTime } from '../domain/localtime.js';
+import { listLiveClients } from '../store/live.js';
 import type { User } from './auth.js';
 import { DigestView } from './digest-view.js';
 import { hasSample, loadSample, removeSample, SAMPLE_AGENCY_ID } from './sample.js';
@@ -46,6 +49,8 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
 
   const records = async (): Promise<Record<ConnectionKind, ConnectionRecord | null>> => ({
     meta_ads: await getConnection(db, 'meta_ads'),
+    google_ads_script: await getConnection(db, 'google_ads_script'),
+    csv: await getConnection(db, 'csv'),
     slack: await getConnection(db, 'slack'),
   });
 
@@ -54,7 +59,7 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
     const blocked = await requireOwner(c);
     if (blocked) return blocked;
     const r = await records();
-    return render(c, 'Setup', <SetupOverview meta={r.meta_ads} slack={r.slack} sampleLoaded={await hasSample(store)} />, { current: '/setup' });
+    return render(c, 'Setup', <SetupOverview meta={r.meta_ads} gads={r.google_ads_script} csv={r.csv} slack={r.slack} sampleLoaded={await hasSample(store)} watchedClients={(await listLiveClients(db, { watchedOnly: true })).length} />, { current: '/setup' });
   });
 
   // ---------- Meta ----------
@@ -190,6 +195,12 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
         result = { ...result, summary: channel ? `${result.summary} Digest channel: #${channel}.` : `${result.summary} Pick a channel to finish.` };
       }
       await recordTest(db, 'slack', result, now());
+    } else if (kind === 'google_ads_script') {
+      const rec = await getConnection(db, 'google_ads_script');
+      const agency = await getMainAgency(db);
+      result = googleAdsStatus(rec?.lastSyncAt ?? null, (rec?.details.lastDataTo as string | undefined) ?? null,
+        localTime(now(), agency?.timezone ?? 'UTC').date, rec?.summary ?? null);
+      await recordTest(db, 'google_ads_script', result, now());
     } else {
       return c.notFound();
     }
@@ -212,30 +223,6 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
   });
 
   // ---------- Watcher digest ----------
-  app.get('/watcher', async (c) => {
-    if (!c.get('user')) return c.redirect('/login', 303);
-    const run = await store.getLatestRun(MAIN_AGENCY_ID);
-    const sample = await hasSample(store);
-    const body = run ? (
-      <div class="stack">
-        <h1>Morning watcher</h1>
-        <p class="muted">Check for {run.checkDate}.</p>
-        <DigestView digest={await digestForRun(store, run, false)} />
-      </div>
-    ) : (
-      <div class="stack">
-        <h1>Morning watcher</h1>
-        <div class="card stack">
-          <h2>No checks yet</h2>
-          <p class="muted">The first morning check runs once your ad accounts are connected.</p>
-          {c.get('user')!.role === 'owner' ? <p><a class="btn primary" href="/setup">Continue setup</a></p> : null}
-        </div>
-        {sample ? <p><a href="/watcher/sample">View the sample digest</a></p> : null}
-      </div>
-    );
-    return render(c, 'Morning watcher', body, { current: '/watcher' });
-  });
-
   app.get('/watcher/sample', async (c) => {
     if (!c.get('user')) return c.redirect('/login', 303);
     const run = (await hasSample(store)) ? await store.getLatestRun(SAMPLE_AGENCY_ID) : undefined;
@@ -254,8 +241,9 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
   });
 }
 
-/** Whether each tool has what it needs (for the home page). */
+/** Whether each tool has what it needs (for the home page): a data source and at least one watched client. */
 export async function toolReadiness(db: Db): Promise<{ watcher: boolean }> {
   const all = await listConnections(db);
-  return { watcher: all.some((r) => r.kind === 'meta_ads' && r.status === 'ok') };
+  const source = all.some((r) => ['meta_ads', 'google_ads_script', 'csv'].includes(r.kind) && r.status === 'ok');
+  return { watcher: source && (await listLiveClients(db, { watchedOnly: true })).length > 0 };
 }

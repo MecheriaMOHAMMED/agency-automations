@@ -10,7 +10,7 @@ export type RuleType =
   | 'ctr_under'
   | 'budget_pace';
 export type AlertStatus = 'open' | 'acknowledged' | 'snoozed' | 'resolved';
-export type RunStatus = 'ok' | 'partial' | 'failed';
+export type RunStatus = 'ok' | 'partial' | 'failed' | 'running';
 export type EventLevel = 'info' | 'warn' | 'error';
 
 export const RULE_TYPES: readonly RuleType[] = [

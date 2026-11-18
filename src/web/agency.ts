@@ -11,7 +11,11 @@ export interface AgencySettings {
   checkTime: string;
 }
 
-export const timezones = (): string[] => Intl.supportedValuesOf('timeZone');
+/** Every IANA timezone the runtime knows, plus UTC (which Intl leaves out of the list). */
+export const timezones = (): string[] => {
+  const list = Intl.supportedValuesOf('timeZone');
+  return list.includes('UTC') ? list : ['UTC', ...list];
+};
 
 export function validateAgency(input: AgencySettings): string | null {
   if (!input.name.trim()) return 'Enter your agency name.';
