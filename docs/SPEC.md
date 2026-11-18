@@ -1,179 +1,221 @@
-# SPEC — Morning Ad-Account Watcher
+# SPEC — Agency Automations, build 1 (self-setup)
 
-## 1. Problem
+This merges `docs/specs/00-foundation.md`, `01-automated-client-reporting.md`, `02-morning-ad-account-watcher.md` and `03-client-onboarding-autopilot.md` with the watcher already built (Phases 0–5). The reference specs still hold for detail and test plans, except where this document says otherwise. Section 13 lists every deviation.
 
-A media buyer opens every ad account each morning to check the same things: has anything overspent, has a CPA drifted, is an ad set dead. Most accounts are fine. The check still costs the same time, and it grows with every client added.
+## 1. Product
 
-## 2. What it does
+An agency deploys one copy of the app for itself, sets it up in the browser, and gets three automations on its own accounts:
 
-Each morning it checks every ad set of every client against the agency's rules and produces one digest of only the exceptions. The buyer starts the day with the exceptions, not with the accounts. It flags. It does not pause ads, change budgets or touch an account in any way.
+| Tool | What it does | Trigger |
+|---|---|---|
+| Watcher | Flags ad sets that break the agency's rules; one digest of exceptions | Daily, early morning, agency timezone |
+| Reporting | Facts in code, AI summary, number check, human approval, email to client | Weekly or monthly per client |
+| Onboarding | Drive folder, ClickUp list, Slack channel, welcome email for a new client | Intake form submitted |
 
-## 3. Users
+Users:
+- **Owner** (agency owner or ops lead): deploys, runs the setup wizard, sets rules and templates, invites the team.
+- **Member** (media buyer, account manager): reads digests, acknowledges and snoozes, approves reports, fills intake forms.
 
-- **Media buyer:** reads the digest and acts on flagged items.
-- **Agency owner:** sets default rules and per-client overrides.
+## 2. Deployment and setup model
 
-## 4. Scope
+- **One instance per agency.** A Railway template creates the app and a Postgres database. The template generates `APP_SECRET` and wires `DATABASE_URL`, so the user types no environment variables.
+- **First visit:** the owner creates an account (email and password), then the setup wizard starts. The wizard can be left and resumed at any point.
+- **Connections, not configuration files.** Every external service is a connection the user adds in the wizard or on the Connections page. Each one has a Test button.
+- **Tools unlock** when their required connections pass their tests:
 
-In (this build):
-- Fictional demo agency with deterministic data
-- Five rule types, agency defaults and per-client overrides
-- Dedupe, self-resolve, acknowledge, snooze
-- Digest as plain text, Slack Block Kit JSON, and a static HTML preview
-- CLI to run everything locally
+| Tool | Required | Optional |
+|---|---|---|
+| Watcher | One data source (Meta, Google Ads Script, CSV or sample data) | Slack (without it the digest is shown in the app and can be emailed) |
+| Reporting | One data source, email (SMTP) | AI provider (without it: numbers-only draft), GA4, Slack (without it: approve in the app) |
+| Onboarding | At least one of Drive, ClickUp, Slack, email | The rest of that list |
 
-Out (later, not in this build):
-- Real Meta Ads / Google Ads connectors
-- Posting to Slack and Slack interactivity (the JSON is produced, a webhook sender is optional in Phase 5)
-- n8n workflows
-- Automatic actions on ad accounts, intraday checks, creative-level analysis, AI text
+- **Try with sample data:** one click loads the fictional agency from `docs/DEMO_DATA.md` as sample clients (`is_sample = true`). Everything rendered from them says "Sample data". One click removes them.
+- **Updates:** redeploy from the template repo; migrations run on boot.
 
-## 5. Terms
+## 3. Architecture
 
-- **Check date `C`**: the date the check runs. Data is evaluated through `C-1` (yesterday), inclusive.
-- **Window `W`**: the `W` days ending `C-1`.
-- **Entity**: an ad set (Meta) or ad group (Google), stored as `adset`.
-- **Client**: one ad account owner. Each client has a monthly budget.
+```
+Browser (owner, members)  ─►  Web (Hono, server-rendered)
+                                  │
+Scheduler (croner, in process) ─► Tool engine: watcher · reporting · onboarding
+                                  │
+                                  ├─► Store (Postgres; settings vault encrypted)
+                                  ├─► Connectors (read): meta, google-ads (script ingest), ga4, csv, sample
+                                  └─► Outputs (write): slack, email, ai, drive, clickup
+Slack buttons ─► /slack/actions   Google Ads Script ─► /ingest/google-ads   Tally ─► /hooks/intake
+```
 
-## 6. Data model
+- One Node process. The scheduler takes a Postgres advisory lock per job so a duplicate process cannot double-run.
+- Only `src/scheduler` and `src/cli.ts` read the wall clock. They compute the agency-local date and pass it to the tools.
+- Every connector and output takes an injectable `fetch` (or transport for SMTP), so tests run on recorded fixtures.
 
-SQLite. Money in integer cents.
+## 4. Data model (Postgres, integer cents)
 
 ```sql
-agencies   (id TEXT PK, name TEXT, timezone TEXT)
-clients    (id TEXT PK, agency_id TEXT, name TEXT, slug TEXT,
-            monthly_budget_cents INTEGER, owner TEXT)
-adsets     (id TEXT PK, client_id TEXT, name TEXT, platform TEXT,   -- 'meta' | 'google_ads'
-            status TEXT)                                              -- 'active' | 'paused'
-metrics_daily (adset_id TEXT, date TEXT, spend_cents INTEGER, impressions INTEGER,
-               clicks INTEGER, conversions INTEGER,
-               PRIMARY KEY (adset_id, date))
-watch_rules (id TEXT PK, agency_id TEXT, client_id TEXT NULL, rule_type TEXT,
-             params TEXT,        -- JSON
-             severity TEXT,      -- 'high' | 'medium'
-             active INTEGER)
-alerts     (id TEXT PK, client_id TEXT, adset_id TEXT NULL, rule_id TEXT,
-            first_seen TEXT, last_seen TEXT, status TEXT,   -- open|acknowledged|snoozed|resolved
-            observed TEXT,       -- JSON, latest observed values
-            snoozed_until TEXT NULL, clean_days INTEGER DEFAULT 0)
-runs       (id TEXT PK, check_date TEXT, started_at TEXT, finished_at TEXT, status TEXT,
-            clients_checked INTEGER, clients_failed INTEGER)
-run_events (id INTEGER PK AUTOINCREMENT, run_id TEXT, level TEXT, message TEXT, detail TEXT)
+agency            (id, name, timezone, currency, contact_line_enabled bool)
+users             (id, email unique, name, password_hash, role 'owner'|'member', created_at)
+sessions          (id, user_id, expires_at)
+settings          (key PK, value_encrypted bytea, last4 text, updated_at)
+
+clients           (id, name, slug unique, monthly_budget_cents, owner_user_id null, status, is_sample bool, created_at)
+connections       (id, kind, client_id null, external_account_id, status 'untested'|'ok'|'failing',
+                   last_test_at, last_sync_at, last_error_code, last_error_text, settings_key)
+entities          (id, client_id, source, level 'account'|'campaign'|'adset', name, status 'active'|'paused', watched bool)
+metrics_daily     (client_id, source, level, entity_id, date, spend_cents, impressions, clicks,
+                   conversions, conversion_value_cents, sessions,
+                   PRIMARY KEY (client_id, source, level, entity_id, date))
+
+runs              (id, workflow, client_id null, period_key, status, started_at, finished_at,
+                   clients_checked, clients_failed, error,
+                   UNIQUE (workflow, client_id, period_key))
+run_events        (id, run_id, level, step, message, detail jsonb, created_at)
+run_items         (run_id, alert_id, kind, client_id, adset_id, rule_type, severity, headline, observed jsonb)
+
+watch_rules       (id, client_id null, rule_type, params jsonb, severity, active)
+alerts            (id, client_id, adset_id null, rule_id, rule_type, severity, first_seen, last_seen,
+                   status, observed jsonb, shown_observed jsonb, headline, snoozed_until, clean_days,
+                   acknowledged_by null)
+
+report_configs    (id, client_id, cadence, send_day, send_time, recipients text[], tone, kpis text[], active)
+reports           (id, client_id, period_start, period_end, facts jsonb, draft_text, final_text,
+                   status, flagged_figures jsonb, approved_by, approved_at, sent_at)
+
+onboarding_templates (id, service, folder_tree jsonb, task_list jsonb, access_checklist jsonb)
+onboardings       (id, client_id, payload jsonb, status, started_at, finished_at)
+onboarding_steps  (id, onboarding_id, step, status, external_id, external_url, error, attempts, updated_at)
 ```
 
-`client_id NULL` on a rule means agency default. A client rule of the same `rule_type` overrides the default for that client, entirely (no merging of params).
+- `connections.kind`: `meta_ads` | `google_ads_script` | `ga4` | `csv` | `sample` | `slack` | `smtp` | `ai` | `google_drive` | `clickup`.
+- `settings` keys hold every secret (tokens, keys, passwords). Connections point to a key; they never hold a secret themselves.
+- The watcher reads `metrics_daily` at `level = 'adset'` (ad group for Google Ads) through `MetricsStore`, which maps rows into `DailyMetric`.
 
-### Store interfaces
+## 5. Connector contract
 
 ```ts
-interface MetricsStore {
-  listClients(): Client[];
-  listAdsets(clientId: string): Adset[];
-  getMetrics(adsetId: string, from: string, to: string): DailyMetric[]; // inclusive
+interface Connection {
+  test(): Promise<{ ok: true; summary: string } | { ok: false; code: string; message: string; fix: string }>;
 }
-interface AlertStore { /* open alerts, upsert, resolve, ack, snooze, list by run */ }
+interface Connector extends Connection {
+  discover(): Promise<{ clients: DiscoveredClient[]; entities: DiscoveredEntity[] }>;
+  sync(range: { from: string; to: string }): Promise<SyncResult>;   // upserts metrics_daily
+}
 ```
 
-The runner depends only on these interfaces. A connector that fails throws `ConnectorError(clientId, message)`; the runner catches it per client.
+Rules:
+- Connectors fetch and normalise only. No business logic.
+- On an API error a connector throws `ConnectorError(clientId, code, message)`. The run records it and keeps going with the other clients. It never writes partial data silently.
+- Every error code a connector can produce has an entry in the error catalogue (`docs/SETUP_FLOW.md`), with the plain message and the fix.
 
-## 7. Rules
+Sources:
+- **Meta Ads:** system-user token with `ads_read`, for ad accounts in the agency's own Business Manager. Calls the Graph API `/act_{id}/insights` at `level=adset`, daily breakdown, plus the ad set list for names and status.
+- **Google Ads (script ingest):** no developer token. The app generates a Google Ads Script that already contains this instance's URL and a per-instance ingest secret. The script runs daily in Google Ads, reads ad group stats for the last 7 days, and POSTs them to `/ingest/google-ads`. The endpoint checks the secret and upserts idempotently. A connection is "failing" if no ingest arrived for yesterday by the time the watcher runs.
+- **GA4:** a service-account key file, uploaded in the wizard. The user adds the service-account email as a Viewer on the property. The app calls the Data API `runReport` with a JWT signed by `node:crypto` (RS256).
+- **CSV:** the user uploads a file and maps its columns once. The mapping is saved and reused for later uploads.
+- **Sample:** the deterministic generator from `src/seed`.
 
-All rules are pure: `(input) => Alert[]`. Alert shape:
+## 6. Outputs
 
-```ts
-type RuleHit = {
-  ruleType: RuleType; severity: 'high' | 'medium';
-  clientId: string; adsetId: string | null;
-  headline: string;          // one line, plain wording
-  observed: Record<string, number | string>;
-  worseningKey: string;      // which observed key is compared for re-alerting
-};
-```
+- **Slack:**
+  - The wizard builds a "Create Slack app" link (`api.slack.com/apps?new_app=1&manifest_json=…`). The manifest carries the bot scopes (`chat:write`, `channels:manage`, `channels:read`, `users:read`, `users:read.email`) and an interactivity URL pointing at this instance.
+  - After installing, the user pastes the bot token and the signing secret.
+  - Messages are sent with `chat.postMessage`. Button clicks arrive at `/slack/actions`, which verifies the signature (v0, with a 5-minute timestamp window).
+- **Email:** SMTP. The guided default is a Gmail app password (`smtp.gmail.com:465`). Any other SMTP host also works.
+- **AI:** any OpenAI-compatible `/chat/completions` endpoint. Presets for Groq, OpenAI, OpenRouter and Ollama fill in the base URL and a default model.
+- **Google Drive:** the same service account as GA4, added as Content manager on a Shared Drive. The app creates each client's folder tree from the folder list in its onboarding template (stored in the app), so no Drive template is needed.
+- **ClickUp:** a personal API token. The app creates the client's list in the chosen Space or Folder, then the tasks from the in-app task list with due dates offset from the start date. No ClickUp template is needed.
 
-### 7.1 `daily_spend_over` (severity high)
-Params: `cap_cents`, `tolerance_pct`, optional `entity_caps_cents: {adsetId: cents}`.
-Fires when spend on `C-1` is greater than `cap × (1 + tolerance_pct/100)` for an **active** ad set. Cap = entity cap if present, else `cap_cents`.
-Observed: `spend_cents`, `cap_cents`. Worsening key: `spend_cents`.
-Headline: `Spent $420 yesterday (cap $300)`.
+## 7. Control panel (screens)
 
-### 7.2 `cpa_over` (severity high)
-Params: `limit_cents`, `window_days`, `min_spend_cents`, optional `entity_limits_cents`.
-Over the window: `spend` and `conversions` are sums. Evaluate only if `spend >= min_spend_cents`. Fires if `conversions == 0`, or `spend/conversions > limit`. Active ad sets only.
-Observed: `spend_cents`, `conversions`, `cpa_cents` (null when zero conversions), `limit_cents`. Worsening key: `cpa_cents`, or `spend_cents` when there are no conversions.
-Headline: `CPA $112 over 5 days (limit $70, spend $560)` or `No conversions in 5 days (spend $240, limit $70)`.
+| Screen | Purpose |
+|---|---|
+| Setup | Wizard, resumable; progress per tool |
+| Connections | Every connection, green or red, last test, last sync; Test and Fix buttons |
+| Clients | Discovered and manual clients; budget, owner, which entities are watched |
+| Watcher · Rules | Agency defaults and per-client overrides, written as plain sentences with number fields |
+| Watcher · Digest | Today's digest and history; acknowledge and snooze; "Run check now" |
+| Reporting | Report settings per client; drafts with Approve / Edit / Skip; sent history |
+| Onboarding | Intake form; templates per service; onboardings with step status and Retry |
+| Settings | Agency name, timezone, currency, team members, contact line on/off, light/dark |
 
-### 7.3 `no_delivery` (severity medium)
-Params: `days`.
-Fires when the ad set is **active** and has a metrics row for each of the last `days` days, all with `spend == 0` and `impressions == 0`. If any of those days has no row (ad set too new), do not evaluate. Paused ad sets never fire.
-Observed: `days`. Worsening: not applicable (never re-alerts for worsening).
-Headline: `Active, no spend for 3 days`.
+Every screen footer: "Built by TheDarkHorse" and "Contact TheDarkHorse" (`mohammed@thedarkhorse.dev`; `CONTACT_URL` when set).
 
-### 7.4 `ctr_under` (severity medium)
-Params: `floor_pct`, `window_days`, `min_impressions`.
-Over the window, evaluate only if `impressions >= min_impressions`. Fires if `clicks/impressions*100 < floor_pct`. Active ad sets only.
-Observed: `ctr_pct` (2 decimals), `floor_pct`, `impressions`. Worsening key: `ctr_pct`, where lower is worse.
-Headline: `CTR 0.35% over 7 days (floor 0.60%)`.
+## 8. Tool 1 — Morning watcher
 
-### 7.5 `budget_pace` (severity medium, client level, `adsetId = null`)
-Params: `tolerance_pct`.
-Let `MTD` = sum of the client's spend from the first of the month of `C` through `C-1`. Let `avg7` = the client's total spend over the 7 days ending `C-1`, divided by 7. Let `remaining` = days from `C` to the month's last day, inclusive. `projected = MTD + avg7 × remaining`. Fires when `projected > monthly_budget × (1 + tolerance_pct/100)`. If `C` is the first day of its month, skip this rule.
-Observed: `mtd_cents`, `projected_cents`, `budget_cents`, `over_pct`. Worsening key: `projected_cents`.
-Headline: `On pace for $11,640 against a $9,000 budget (+29%)`.
+The behaviour built in Phases 0–5 stays exactly as it is. The full definitions (rule params, headlines, dedupe, digest wording) are in `docs/specs/watcher-v0-spec.md`, refined by the decisions recorded in `docs/OPEN_QUESTIONS.md` (Phases 0–5) and enforced by the tests. Summary:
 
-### 7.6 Mandatory guards
-Volume guards (`min_spend_cents`, `min_impressions`) are required params. A rule with missing or invalid params is skipped and reported in `run_events` at level `error`; the digest tells the owner.
+- **Check date `C`:** data is evaluated through `C-1`. Windows are the `W` days ending `C-1`.
+- **Five rules:**
+  - `daily_spend_over` (high)
+  - `cpa_over` (high; `min_spend_cents` guard, and the "No conversions" wording when there are none)
+  - `no_delivery` (medium; active ad sets only, every day in the window must have a row)
+  - `ctr_under` (medium; `min_impressions` guard)
+  - `budget_pace` (medium; client level, skipped on the 1st of the month)
+- **Effective rules:** a client rule replaces the agency default of the same type entirely. Invalid params skip the rule, store an `error` event, and the digest says `N rule(s) skipped: …`.
+- **Repeat alerts:** dedupe on `(client, rule_type, adset)`. An open alert is shown again only when it worsens by 20% against the value last shown. It resolves after 2 clean check dates. Ack hides an alert while it keeps firing. Snooze lasts 1, 3 or 7 days.
+- **Digest:**
+  - **Wording:** `Morning check · N accounts · A alerts across K accounts`, then grouped by client, worst first, then `M accounts clear.`
+  - **Failures:** `Could not check: <clients>.` comes first. If everything failed, the digest reads only `Morning check did not run. Could not reach any account.` "All clear" never appears when anything failed or a rule was skipped.
+  - **Formats:** Slack Block Kit (with buttons `ack:<id>`, `snooze1:<id>`, `snooze3:<id>`, `snooze7:<id>`, now handled), an in-app page, and plain text.
 
-## 8. Run algorithm
+New in build 1:
+- **Buttons:** the Slack buttons and the in-app buttons update alerts. `acknowledged_by` records who acknowledged.
+- **"Run check now"** runs for the agency-local today and is stored as a normal run. A second scheduled run for the same date is rejected.
+- **No ad sets:** a client with no watched ad sets is listed as "Nothing to check" in the app and is not counted as clear.
+- **One digest per agency** for now. Per-buyer digests are noted in `OPEN_QUESTIONS`.
 
-```
-run(C):
-  for each client:
-     try: load adsets + metrics through C-1
-          evaluate all active rules (client override replaces default of same type)
-          collect hits
-     catch ConnectorError: record failure, continue
-  reconcile hits with stored alerts (section 9)
-  record run
-  render digest
-```
+## 9. Tool 2 — Client reporting
 
-A client with no data rows at all for `C-1` and no connector error is reported as `No data for <date>` and counted as failed, not as clear.
+As in `docs/specs/01-automated-client-reporting.md`, with these changes:
+- **AI provider:** any OpenAI-compatible provider the user connects, not Groq only. Without one, the draft is numbers only and is labelled that way.
+- **Approval:** in Slack (Approve / Edit modal / Skip) when Slack is connected, and always in the app.
+- **No response:** one reminder after 24 hours. After 48 hours the report is marked `skipped` and the owner is notified.
+- **Sending:** email over SMTP, as HTML. PDF is a print-ready page (`/reports/:id/print`); a true PDF attachment is out of scope for build 1.
+- **Facts builder and number validator** are pure functions with the rules from spec 01:
+  - Percent change is null on a zero baseline.
+  - Ratios come from totals.
+  - Top movers need a minimum volume.
+  - Every number in the text must match a fact, within normal rounding.
+- **Unverified numbers:** regenerate once. If a figure still doesn't match, the draft is marked "Needs review: unverified figure" with the figure highlighted, and it can never be sent until a person edits or approves the text explicitly.
+- **Idempotency:** the run key is `(reporting, client_id, period_key)`.
 
-## 9. Dedupe, resolve, acknowledge, snooze
+## 10. Tool 3 — Onboarding autopilot
 
-Key: `(rule_type, adset_id)` within a client (`adset_id` null for budget pace).
+As in `docs/specs/03-client-onboarding-autopilot.md`, with these changes:
+- **Trigger:** the intake form inside the app. A Tally webhook at `/hooks/intake` (shared secret in the URL) is optional.
+- **Board:** ClickUp only. Trello is out of build 1.
+- **Drive:** needs a Shared Drive. The wizard says so plainly and tests for it.
+- **Duplicate prompt:** "Continue anyway / Cancel" is asked in the app, and in Slack when Slack is connected.
+- **Steps:** `drive`, `board`, `slack`, `email` and `summary`. Each is skipped if its connection is not set up, and the summary says which ones were skipped and why.
+- **Resume, not restart:**
+  - A `done` step is skipped and its `external_id` reused.
+  - A `failed` or `pending` step runs again, with 3 attempts and backoff.
+  - A Retry button resumes the run.
+- **Welcome email:** sent from the account manager's name over the agency's SMTP connection.
 
-For each hit:
-- No stored alert with this key in status open, acknowledged or snoozed: create an open alert. It is **new**; it appears in the digest.
-- Stored alert in status open, acknowledged or snoozed: update `last_seen`, `observed`, reset `clean_days` to 0. It appears in the digest again **only if** it is open and has worsened, meaning the worsening key moved at least 20% in the bad direction compared with the value stored when it was last shown. A snoozed alert whose `snoozed_until` is in the past becomes open and is shown. Acknowledged and snoozed alerts never appear while their state holds, except through the worsening rule for open ones.
+## 11. Contact
 
-For each stored open/acknowledged/snoozed alert with no hit today: `clean_days += 1`; at 2, status becomes `resolved` and it never appears.
+- The app menu shows "Contact TheDarkHorse" with `mohammed@thedarkhorse.dev`, and a booking link when `CONTACT_URL` is set in the code.
+- Each Slack digest and each in-app digest ends with one line: `Built by TheDarkHorse · mohammed@thedarkhorse.dev`. The owner can switch it off in Settings.
+- No tracking, no usage pings, no data leaves the instance except to the services the user connected.
 
-A resolved alert that fires again creates a new alert.
+## 12. Non-goals (build 1)
 
-Digest content on a run = new alerts + re-shown (worsened or snooze-expired) alerts. Suppressed alerts are counted in the footer line only.
+- Hosted multi-tenant version with OAuth "Connect" buttons (that's build 2).
+- Writing to ad accounts: no pausing, no budget changes.
+- Intraday checks, creative-level analysis, AI recommendations in the watcher.
+- Contract generation, invoicing, offboarding, Trello, TikTok/LinkedIn ads, report builders.
 
-## 10. Digest
+## 13. Deviations from the reference specs
 
-Header: `Morning check · <N> accounts · <A> alerts across <K> accounts`.
-Group by client in order of highest severity, then by alert count. Within a client: high before medium. Each item shows: category label, ad set name (or `Monthly budget` for pace), the headline, and the client name. Footer: `<M> accounts clear.` and, if any, `<S> repeat alerts not shown.`
-
-If nothing fires and nothing failed: one line, `Morning check · <N> accounts · all clear.`
-
-Failure wording (mandatory):
-- Some failed: first line `Could not check: <client names>.`, then the normal digest for the rest. The `all clear` line is never shown when anything failed.
-- All failed: `Morning check did not run. Could not reach any account.` No other claims.
-
-Every digest ends with `Sample data` when the run uses the demo agency.
-
-Formats: `text` (monospace-friendly), `slack` (Block Kit JSON with section blocks and a divider between clients; buttons are included as `action_id`s `ack:<id>`, `snooze1:<id>`, `snooze3:<id>`, `snooze7:<id>`, but nothing handles them in this build), `html` (single self-contained file, brand in `CLAUDE.md`).
-
-## 11. CLI behaviour
-
-- `check --date D` runs `run(D)`, stores results, prints the text digest. `--fresh` clears alerts, runs and run events first. Without a date, the command fails with a usage message (no hidden now).
-- `digest --date D` re-renders the last run for that date without evaluating.
-- `ack`, `snooze` update an alert by id. Alert ids are short stable strings, printed in the text digest as `[a3f9]`.
-
-## 12. Non-goals worth repeating
-
-No AI text. No writes to ad accounts. No auto-pausing. No real credentials in this build.
+| Reference | Build 1 |
+|---|---|
+| n8n orchestration | Built-in scheduler and HTTP endpoints in the app |
+| Supabase | Postgres on Railway (any Postgres works) |
+| Groq only | Any OpenAI-compatible provider, or none |
+| Google Ads API | Google Ads Script pushing to the app (no developer token) |
+| Slack interactivity through n8n | `/slack/actions` in the app, signature-checked |
+| Trello alternative | ClickUp only |
+| PDF reports | Print-ready HTML page |
+| Demo events in `00-foundation.md` | Sample data follows `docs/DEMO_DATA.md` (the watcher's tested dataset) |
+| One digest per buyer | One digest per agency (per-buyer later) |
+| Drive and ClickUp templates in those tools | Folder tree and task list stored in the app's onboarding templates |
