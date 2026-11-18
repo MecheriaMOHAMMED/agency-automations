@@ -7,23 +7,28 @@ import { daysRemainingInMonth, monthStart, range, subDays, windowEnding } from '
 import type { DailyMetric } from '../src/domain/types.js';
 import { ADSETS, CLIENTS, DATA_FROM, DATA_TO, DEMO_CHECK_DATE, RULES } from '../src/seed/fixtures.js';
 import { findEvent, generateMetrics, impressionsFor, mulberry32, seedDemo } from '../src/seed/generate.js';
-import { openSqliteStore, type SqliteStore } from '../src/store/sqlite.js';
+import { pgliteDb } from '../src/store/db.js';
+import { migrate } from '../src/store/migrate.js';
+import { createPostgresStore, type PostgresStore } from '../src/store/postgres.js';
+import { closeStore, emptyStore, seededStore } from './runner-helpers.js';
 
-const TABLES = ['agencies', 'clients', 'adsets', 'metrics_daily', 'watch_rules'];
+// Content tables and a deterministic order for each. `seq` columns are insertion counters, not content.
+const TABLES: [string, string][] = [
+  ['agency', 'id'],
+  ['clients', 'id'],
+  ['entities', 'id'],
+  ['metrics_daily', 'entity_id, date'],
+  ['watch_rules', 'id'],
+];
 
-function contentHash(store: SqliteStore): string {
+async function contentHash(store: PostgresStore): Promise<string> {
   const h = createHash('sha256');
-  for (const t of TABLES) {
+  for (const [t, order] of TABLES) {
+    const rows = await store.db.query<Record<string, unknown>>(`SELECT * FROM ${t} ORDER BY ${order}`);
     h.update(t);
-    h.update(JSON.stringify(store.db.prepare(`SELECT * FROM ${t} ORDER BY 1, 2`).all()));
+    h.update(JSON.stringify(rows.map(({ seq: _seq, ...rest }) => rest)));
   }
   return h.digest('hex');
-}
-
-function seededStore(): SqliteStore {
-  const store = openSqliteStore(':memory:');
-  seedDemo(store);
-  return store;
 }
 
 const rows = generateMetrics();
@@ -54,20 +59,32 @@ describe('mulberry32', () => {
 });
 
 describe('gate 1: determinism', () => {
-  it('two seeds into separate stores produce identical content', () => {
-    const s1 = seededStore();
-    const s2 = seededStore();
-    expect(contentHash(s1)).toBe(contentHash(s2));
-    s1.close();
-    s2.close();
+  it('two seeds into separate stores produce identical content', async () => {
+    const s1 = await emptyStore();
+    const s2 = await emptyStore();
+    await seedDemo(s1);
+    await seedDemo(s2);
+    expect(await contentHash(s1)).toBe(await contentHash(s2));
+    await closeStore(s1);
+    await closeStore(s2);
   });
 
-  it('seeding the same store twice changes nothing (idempotent)', () => {
-    const s = seededStore();
-    const before = contentHash(s);
-    seedDemo(s);
-    expect(contentHash(s)).toBe(before);
-    s.close();
+  it('seeding the same store twice changes nothing (idempotent)', async () => {
+    const s = await seededStore();
+    const before = await contentHash(s);
+    await seedDemo(s);
+    expect(await contentHash(s)).toBe(before);
+    await closeStore(s);
+  });
+
+  it('reseeding replaces only the sample agency and leaves real data alone', async () => {
+    const s = await seededStore();
+    await s.insertAgency({ id: 'real', name: 'Real Agency', timezone: 'UTC' });
+    await s.insertClient({ id: 'real-1', agencyId: 'real', name: 'Real Client', slug: 'real-client', monthlyBudgetCents: 100, owner: '' });
+    await seedDemo(s);
+    expect((await s.listClients()).map((c) => c.id)).toContain('real-1');
+    expect((await s.listAgencies()).map((a) => a.id).sort()).toEqual(['harbor-pine', 'real']);
+    await closeStore(s);
   });
 
   describe('on disk', () => {
@@ -77,16 +94,19 @@ describe('gate 1: determinism', () => {
     });
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-    it('reopening and reseeding a file database keeps the same hash', () => {
-      const path = join(dir, 'demo.db');
-      const a = openSqliteStore(path);
-      seedDemo(a);
-      const first = contentHash(a);
-      a.close();
-      const b = openSqliteStore(path);
-      seedDemo(b);
-      expect(contentHash(b)).toBe(first);
-      b.close();
+    it('reopening and reseeding a file database keeps the same hash', async () => {
+      const a = await pgliteDb({ dataDir: join(dir, 'pg') });
+      await migrate(a);
+      const sa = createPostgresStore(a);
+      await seedDemo(sa);
+      const first = await contentHash(sa);
+      await a.close();
+      const b = await pgliteDb({ dataDir: join(dir, 'pg') });
+      expect(await migrate(b)).toEqual([]);
+      const sb = createPostgresStore(b);
+      await seedDemo(sb);
+      expect(await contentHash(sb)).toBe(first);
+      await b.close();
     });
   });
 });
@@ -98,24 +118,27 @@ describe('gate 2: row coverage', () => {
     expect(days).toHaveLength(90);
   });
 
-  it('has 5 clients, 15 ad sets, 6 rules, and a row per ad set per day except lc-2', () => {
-    const s = seededStore();
-    expect(s.listClients()).toHaveLength(5);
-    expect(sum(CLIENTS.map((c) => s.listAdsets(c.id).length))).toBe(15);
-    expect(s.listRules('harbor-pine')).toHaveLength(6);
+  it('has 5 clients, 15 ad sets, 6 rules, and a row per ad set per day except lc-2', async () => {
+    const s = await seededStore();
+    expect(await s.listClients()).toHaveLength(5);
+    let adsets = 0;
+    for (const c of CLIENTS) adsets += (await s.listAdsets(c.id)).length;
+    expect(adsets).toBe(15);
+    expect(await s.listRules('harbor-pine')).toHaveLength(6);
     for (const a of ADSETS) {
-      const got = s.getMetrics(a.id, DATA_FROM, DATA_TO).map((m) => m.date);
+      const got = (await s.getMetrics(a.id, DATA_FROM, DATA_TO)).map((m) => m.date);
       expect(got, a.id).toEqual(a.id === 'lc-2' ? range('2026-11-09', DATA_TO) : days);
     }
     expect(rows).toHaveLength(14 * 90 + 7);
-    s.close();
+    await closeStore(s);
   });
 
-  it('lc-3 is paused and every other ad set is active', () => {
-    const s = seededStore();
-    const statuses = CLIENTS.flatMap((c) => s.listAdsets(c.id)).map((a) => [a.id, a.status]);
-    for (const [id, status] of statuses) expect(status, id).toBe(id === 'lc-3' ? 'paused' : 'active');
-    s.close();
+  it('lc-3 is paused and every other ad set is active', async () => {
+    const s = await seededStore();
+    for (const c of CLIENTS) {
+      for (const a of await s.listAdsets(c.id)) expect(a.status, a.id).toBe(a.id === 'lc-3' ? 'paused' : 'active');
+    }
+    await closeStore(s);
   });
 
   it('seeds the Nova no_delivery override with days 2', () => {

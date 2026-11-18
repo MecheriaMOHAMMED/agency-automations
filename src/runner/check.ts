@@ -7,7 +7,7 @@ import type { AlertStore, MetricsStore } from '../store/interfaces.js';
 import { alertKey, reconcile, type ReconcileItem } from './dedupe.js';
 
 export interface RunDeps {
-  /** Where ad data comes from: the local store now, ad-platform connectors later. */
+  /** Where ad data comes from: the store, or ad-platform connectors. */
   source: MetricsStore;
   alerts: AlertStore;
   rules: readonly WatchRule[];
@@ -53,28 +53,37 @@ function dataFrom(checkDate: string, rules: readonly WatchRule[]): string {
   return ms < windowStart ? ms : windowStart;
 }
 
-/** Short stable id: the first 4+ hex chars of a hash of the alert key and first-seen date. */
-function makeIdFactory(checkDate: string, alerts: AlertStore): (hit: EngineHit) => string {
+/** Short stable ids for new alerts: the first 4+ hex chars of a hash of the alert key and first-seen date. */
+async function allocateIds(
+  checkDate: string,
+  hits: readonly EngineHit[],
+  liveKeys: ReadonlySet<string>,
+  alerts: AlertStore,
+): Promise<Map<string, string>> {
+  const ids = new Map<string, string>();
   const used = new Set<string>();
-  return (hit) => {
-    const hex = createHash('sha256').update(`${alertKey(hit)}|${checkDate}`).digest('hex');
-    for (let len = 4; len <= hex.length; len++) {
-      const id = hex.slice(0, len);
-      if (!used.has(id) && !alerts.getAlert(id)) {
-        used.add(id);
-        return id;
-      }
+  for (const hit of hits) {
+    const key = alertKey(hit);
+    if (liveKeys.has(key) || ids.has(key)) continue;
+    const hex = createHash('sha256').update(`${key}|${checkDate}`).digest('hex');
+    let id: string | undefined;
+    for (let len = 4; len <= hex.length && !id; len++) {
+      const candidate = hex.slice(0, len);
+      if (!used.has(candidate) && !(await alerts.getAlert(candidate))) id = candidate;
     }
-    throw new Error('Could not allocate an alert id');
-  };
+    if (!id) throw new Error('Could not allocate an alert id');
+    used.add(id);
+    ids.set(key, id);
+  }
+  return ids;
 }
 
-export function runCheck(deps: RunDeps, checkDate: string): RunResult {
+export async function runCheck(deps: RunDeps, checkDate: string): Promise<RunResult> {
   if (!isValidDate(checkDate)) throw new Error(`Invalid check date "${checkDate}", expected YYYY-MM-DD`);
   const startedAt = deps.timestamp();
   const yesterday = subDays(checkDate, 1);
   const from = dataFrom(checkDate, deps.rules);
-  const runId = `${checkDate}-${String(deps.alerts.countRunsForDate(checkDate) + 1).padStart(3, '0')}`;
+  const runId = `${checkDate}-${String((await deps.alerts.countRunsForDate(checkDate)) + 1).padStart(3, '0')}`;
 
   const events: RunEventDetail[] = [];
   const failed: FailedClient[] = [];
@@ -85,16 +94,16 @@ export function runCheck(deps: RunDeps, checkDate: string): RunResult {
 
   let clients: Client[] = [];
   try {
-    clients = deps.source.listClients();
+    clients = await deps.source.listClients();
   } catch (err) {
     events.push({ kind: 'clients_unavailable', reason: errorMessage(err) });
   }
 
   for (const client of clients) {
     try {
-      const adsets = deps.source.listAdsets(client.id);
+      const adsets = await deps.source.listAdsets(client.id);
       const metrics: Record<string, DailyMetric[]> = {};
-      for (const a of adsets) metrics[a.id] = deps.source.getMetrics(a.id, from, yesterday);
+      for (const a of adsets) metrics[a.id] = await deps.source.getMetrics(a.id, from, yesterday);
       allAdsets.push(...adsets);
 
       const hasYesterday = adsets.some((a) => metrics[a.id]!.some((r) => r.date === yesterday));
@@ -118,8 +127,9 @@ export function runCheck(deps: RunDeps, checkDate: string): RunResult {
   for (const s of skipped) events.push({ kind: 'rule_skipped', ...s });
 
   // Only alerts of clients that were actually checked take part; a failed client's alerts stay as they were.
-  const live = deps.alerts.listLiveAlerts().filter((a) => checkedIds.has(a.clientId));
-  const { changed, items } = reconcile({ checkDate, hits, live, newId: makeIdFactory(checkDate, deps.alerts) });
+  const live = (await deps.alerts.listLiveAlerts()).filter((a) => checkedIds.has(a.clientId));
+  const ids = await allocateIds(checkDate, hits, new Set(live.map(alertKey)), deps.alerts);
+  const { changed, items } = reconcile({ checkDate, hits, live, newId: (hit) => ids.get(alertKey(hit))! });
 
   let status: RunStatus = 'ok';
   if (checkedIds.size === 0) status = 'failed';
@@ -136,7 +146,7 @@ export function runCheck(deps: RunDeps, checkDate: string): RunResult {
   };
 
   const runItems: RunItem[] = items.map(({ alert, kind }) => toRunItem(runId, alert, kind));
-  persist(deps.alerts, run, changed, runItems, events);
+  await deps.alerts.transaction((store) => persist(store, run, changed, runItems, events));
 
   return { run, clients, adsets: allAdsets, failed, items, skipped };
 }
@@ -148,17 +158,14 @@ function toRunItem(runId: string, a: Alert, kind: RunItem['kind']): RunItem {
   };
 }
 
-function persist(store: AlertStore, run: Run, changed: Alert[], items: RunItem[], events: RunEventDetail[]): void {
-  for (const a of changed) store.upsertAlert(a);
-  store.saveRun(run);
-  store.addRunItems(items);
+async function persist(
+  store: AlertStore, run: Run, changed: Alert[], items: RunItem[], events: RunEventDetail[],
+): Promise<void> {
+  for (const a of changed) await store.upsertAlert(a);
+  await store.saveRun(run);
+  await store.addRunItems(items);
   for (const e of events) {
-    store.addRunEvent({
-      runId: run.id,
-      level: 'error',
-      message: eventMessage(e),
-      detail: JSON.stringify(e),
-    });
+    await store.addRunEvent({ runId: run.id, level: 'error', message: eventMessage(e), detail: JSON.stringify(e) });
   }
 }
 

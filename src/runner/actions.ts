@@ -7,18 +7,18 @@ export type ActionResult = { ok: true; alert: Alert } | { ok: false; reason: str
 
 const LIVE = new Set(['open', 'acknowledged', 'snoozed']);
 
-function liveAlert(store: AlertStore, id: string): ActionResult {
-  const alert = store.getAlert(id);
+async function liveAlert(store: AlertStore, id: string): Promise<ActionResult> {
+  const alert = await store.getAlert(id);
   if (!alert) return { ok: false, reason: `No alert with id ${id}.` };
   if (!LIVE.has(alert.status)) return { ok: false, reason: `Alert ${id} is ${alert.status}.` };
   return { ok: true, alert };
 }
 
-export function acknowledge(store: AlertStore, id: string): ActionResult {
-  const found = liveAlert(store, id);
+export async function acknowledge(store: AlertStore, id: string): Promise<ActionResult> {
+  const found = await liveAlert(store, id);
   if (!found.ok) return found;
-  store.acknowledgeAlert(id);
-  return { ok: true, alert: store.getAlert(id)! };
+  await store.acknowledgeAlert(id);
+  return { ok: true, alert: (await store.getAlert(id))! };
 }
 
 /**
@@ -26,10 +26,10 @@ export function acknowledge(store: AlertStore, id: string): ActionResult {
  * last seen 2026-11-15, it stays hidden on 11-16, 11-17 and 11-18 and is shown again on 11-19
  * if it still fires.
  */
-export function snooze(store: AlertStore, id: string, days: number): ActionResult {
+export async function snooze(store: AlertStore, id: string, days: number): Promise<ActionResult> {
   if (!Number.isInteger(days) || days < 1) return { ok: false, reason: '--days must be a whole number of at least 1.' };
-  const found = liveAlert(store, id);
+  const found = await liveAlert(store, id);
   if (!found.ok) return found;
-  store.snoozeAlert(id, addDays(found.alert.lastSeen, days));
-  return { ok: true, alert: store.getAlert(id)! };
+  await store.snoozeAlert(id, addDays(found.alert.lastSeen, days));
+  return { ok: true, alert: (await store.getAlert(id))! };
 }

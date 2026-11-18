@@ -88,18 +88,23 @@ export interface SeedSummary {
   rules: number;
 }
 
-/** Replaces all agency, client, ad set, metric and rule rows with the demo fixtures. Idempotent. */
-export function seedDemo(store: SeedWriter & { transaction<T>(fn: () => T): T }): SeedSummary {
+/**
+ * Replaces the sample agency (and only the sample agency) with the demo fixtures, atomically.
+ * Idempotent: running it twice leaves identical rows.
+ */
+export async function seedDemo<S extends SeedWriter>(
+  store: S & { transaction<T>(fn: (s: S) => Promise<T>): Promise<T> },
+): Promise<SeedSummary> {
   const metrics = generateMetrics();
-  store.transaction(() => {
-    store.clearConfigAndMetrics();
-    store.insertAgency(AGENCY);
-    for (const c of CLIENTS) store.insertClient(c);
+  await store.transaction(async (s) => {
+    await s.clearSampleData();
+    await s.insertAgency(AGENCY, { isSample: true });
+    for (const c of CLIENTS) await s.insertClient(c, { isSample: true });
     for (const a of ADSETS) {
-      store.insertAdset({ id: a.id, clientId: a.clientId, name: a.name, platform: a.platform, status: a.status });
+      await s.insertAdset({ id: a.id, clientId: a.clientId, name: a.name, platform: a.platform, status: a.status });
     }
-    for (const r of RULES) store.insertRule(r);
-    store.insertMetrics(metrics);
+    for (const r of RULES) await s.insertRule(r);
+    await s.insertMetrics(metrics);
   });
   return { clients: CLIENTS.length, adsets: ADSETS.length, metricRows: metrics.length, rules: RULES.length };
 }

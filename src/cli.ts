@@ -14,9 +14,13 @@ import { acknowledge, snooze } from './runner/actions.js';
 import { runCheck } from './runner/check.js';
 import { AGENCY } from './seed/fixtures.js';
 import { seedDemo } from './seed/generate.js';
-import { openSqliteStore, type SqliteStore } from './store/sqlite.js';
+import { openDb } from './store/db.js';
+import { migrate } from './store/migrate.js';
+import { createPostgresStore, type PostgresStore } from './store/postgres.js';
 
-export const DEMO_DB = 'demo.db';
+/** Where data lives: DATABASE_URL when set, otherwise this local folder. */
+export const LOCAL_DB_DIR = '.data/pglite';
+const dbLabel = (): string => (process.env.DATABASE_URL ? 'the database' : LOCAL_DB_DIR);
 export const PREVIEW_PATH = 'out/digest.html';
 const SAMPLE_LABEL = 'Sample data';
 
@@ -67,16 +71,19 @@ function dateFlag(args: Args, required: boolean): string | undefined {
   return date;
 }
 
-async function withStore<T>(fn: (store: SqliteStore) => T | Promise<T>): Promise<T> {
-  const store = openSqliteStore(DEMO_DB);
+async function withStore<T>(fn: (store: PostgresStore) => T | Promise<T>): Promise<T> {
+  loadDotEnv();
+  const db = await openDb(process.env, LOCAL_DB_DIR);
   try {
-    return await fn(store);
+    await migrate(db);
+    return await fn(createPostgresStore(db));
   } finally {
-    store.close();
+    await db.close();
   }
 }
 
-const isSample = (store: SqliteStore): boolean => store.listAgencies().some((a) => a.id === AGENCY.id);
+const isSample = async (store: PostgresStore): Promise<boolean> =>
+  (await store.listAgencies()).some((a) => a.id === AGENCY.id);
 
 const FORMATS = ['text', 'slack', 'html'] as const;
 type Format = (typeof FORMATS)[number];
@@ -87,8 +94,8 @@ function render(d: Digest, format: Format): string {
   return renderText(d);
 }
 
-function storedRun(store: SqliteStore, date: string | undefined): Run {
-  const run = date ? store.getLastRunForDate(date) : store.getLatestRun();
+async function storedRun(store: PostgresStore, date: string | undefined): Promise<Run> {
+  const run = date ? await store.getLastRunForDate(date) : await store.getLatestRun();
   if (run) return run;
   throw new UsageError(
     date
@@ -103,10 +110,10 @@ function loadDotEnv(): void {
 }
 
 async function cmdSeed(): Promise<void> {
-  await withStore((store) => {
-    const s = seedDemo(store);
+  await withStore(async (store) => {
+    const s = await seedDemo(store);
     console.log(
-      `Seeded ${DEMO_DB} for ${AGENCY.name}: ${s.clients} clients, ${s.adsets} ad sets, ` +
+      `Seeded ${dbLabel()} for ${AGENCY.name}: ${s.clients} clients, ${s.adsets} ad sets, ` +
         `${s.metricRows} metric rows, ${s.rules} rules.`,
     );
     console.log(SAMPLE_LABEL);
@@ -116,14 +123,14 @@ async function cmdSeed(): Promise<void> {
 async function cmdCheck(args: Args): Promise<void> {
   const date = dateFlag(args, true)!;
   await withStore(async (store) => {
-    const agency = store.listAgencies()[0];
-    if (!agency) throw new UsageError(`No agency in ${DEMO_DB}. Run "npm run seed" first.`);
-    if (args.flags.fresh) store.clearHistory();
-    const result = runCheck(
-      { source: store, alerts: store, rules: store.listRules(agency.id), timestamp: () => new Date().toISOString() },
+    const agency = (await store.listAgencies())[0];
+    if (!agency) throw new UsageError(`No agency in ${dbLabel()}. Run "npm run seed" first.`);
+    if (args.flags.fresh) await store.clearHistory();
+    const result = await runCheck(
+      { source: store, alerts: store, rules: await store.listRules(agency.id), timestamp: () => new Date().toISOString() },
       date,
     );
-    const digest = digestForRun(store, result.run, isSample(store));
+    const digest = await digestForRun(store, result.run, await isSample(store));
     process.stdout.write(renderText(digest));
 
     if (args.flags.post) {
@@ -138,19 +145,20 @@ async function cmdDigest(args: Args): Promise<void> {
   const date = dateFlag(args, true);
   const format = (args.flags.format ?? 'text') as Format;
   if (!FORMATS.includes(format)) throw new UsageError(`--format must be one of ${FORMATS.join(', ')}.`);
-  await withStore((store) => {
-    process.stdout.write(render(digestForRun(store, storedRun(store, date), isSample(store)), format));
+  await withStore(async (store) => {
+    const run = await storedRun(store, date);
+    process.stdout.write(render(await digestForRun(store, run, await isSample(store)), format));
   });
 }
 
 async function cmdPreview(args: Args): Promise<void> {
   const date = dateFlag(args, false);
-  await withStore((store) => {
-    const run = storedRun(store, date);
+  await withStore(async (store) => {
+    const run = await storedRun(store, date);
     mkdirSync(dirname(PREVIEW_PATH), { recursive: true });
-    writeFileSync(PREVIEW_PATH, renderHtml(digestForRun(store, run, isSample(store))));
+    writeFileSync(PREVIEW_PATH, renderHtml(await digestForRun(store, run, await isSample(store))));
     console.log(`Wrote ${PREVIEW_PATH} for the ${run.checkDate} check.`);
-    if (isSample(store)) console.log(SAMPLE_LABEL);
+    if (await isSample(store)) console.log(SAMPLE_LABEL);
   });
 }
 
@@ -162,11 +170,11 @@ function alertIdArg(args: Args): string {
 
 async function cmdAck(args: Args): Promise<void> {
   const id = alertIdArg(args);
-  await withStore((store) => {
-    const r = acknowledge(store, id);
+  await withStore(async (store) => {
+    const r = await acknowledge(store, id);
     if (!r.ok) throw new UsageError(r.reason);
     console.log(`Alert ${id} acknowledged. It stays hidden while it keeps firing.`);
-    if (isSample(store)) console.log(SAMPLE_LABEL);
+    if (await isSample(store)) console.log(SAMPLE_LABEL);
   });
 }
 
@@ -175,11 +183,11 @@ async function cmdSnooze(args: Args): Promise<void> {
   const raw = args.flags.days;
   if (typeof raw !== 'string') throw new UsageError('--days N is required.');
   const days = Number(raw);
-  await withStore((store) => {
-    const r = snooze(store, id, days);
+  await withStore(async (store) => {
+    const r = await snooze(store, id, days);
     if (!r.ok) throw new UsageError(r.reason);
     console.log(`Alert ${id} snoozed through ${r.alert.snoozedUntil}.`);
-    if (isSample(store)) console.log(SAMPLE_LABEL);
+    if (await isSample(store)) console.log(SAMPLE_LABEL);
   });
 }
 

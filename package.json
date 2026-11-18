@@ -8,6 +8,8 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "tsx watch src/web/server.ts",
+    "start": "tsx src/web/server.ts",
     "seed": "tsx src/cli.ts seed",
     "check": "tsx src/cli.ts check",
     "digest": "tsx src/cli.ts digest",
@@ -19,11 +21,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0"
+    "@hono/node-server": "^2.1.9",
+    "hono": "^4.13.19",
+    "postgres": "^4.1.1",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
     "@types/node": "^26.6.6",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"
   }

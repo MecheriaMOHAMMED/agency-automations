@@ -1,143 +1,133 @@
 // Phase 4 gate: the dedupe scenario from DEMO_DATA section 6, plus unit tests of the pure reconcile step.
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Alert } from '../src/domain/types.js';
 import type { EngineHit } from '../src/rules/index.js';
 import { acknowledge, snooze } from '../src/runner/actions.js';
 import { hasWorsened, reconcile } from '../src/runner/dedupe.js';
-import { openSqliteStore, type SqliteStore } from '../src/store/sqlite.js';
-import { check, extendData, itemFor, seededStore, setMetric } from './runner-helpers.js';
+import type { PostgresStore } from '../src/store/postgres.js';
+import { check, closeStore, copyStore, extendData, itemFor, seededStore, setMetric } from './runner-helpers.js';
 
 const OVER_CAP = { spendCents: 42000, conversions: 12, impressions: 35000, clicks: 490 };
 
 describe('dedupe scenario (DEMO_DATA section 6)', () => {
-  let dir: string;
-  let store: SqliteStore;
+  let store: PostgresStore;
 
-  beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'adcheck-dedupe-'));
-    store = seededStore(join(dir, 'demo.db'));
+  beforeEach(async () => {
+    store = await seededStore();
   });
-  afterEach(() => {
-    store.close();
-    rmSync(dir, { recursive: true, force: true });
-  });
+  afterEach(() => closeStore(store));
 
-  it('new, then suppressed, then re-shown on a copy when worsened by 25%, then resolved, then new again', () => {
+  it('new, then suppressed, then re-shown on a copy when worsened by 25%, then resolved, then new again', async () => {
     // First date the E3 alert fires: 11-15 (yesterday 11-14 is the first $420 day).
-    const d15 = check(store, '2026-11-15');
+    const d15 = await check(store, '2026-11-15');
     const first = itemFor(d15, 'nv-2', 'daily_spend_over')!;
     expect(first.kind).toBe('new');
     expect(d15.text).toContain(`[${first.alert.id}] Overspend · Trial – Retargeting`);
     expect(d15.text).toContain('Spent $420 yesterday (cap $300)');
 
     // Next date: same spend, so suppressed and only counted in the footer.
-    const d16 = check(store, '2026-11-16');
+    const d16 = await check(store, '2026-11-16');
     const again = itemFor(d16, 'nv-2', 'daily_spend_over')!;
     expect(again.kind).toBe('suppressed');
     expect(again.alert.id).toBe(first.alert.id);
     expect(d16.text).not.toContain('Spent $420');
     expect(d16.text).toMatch(/\d+ repeat alerts? not shown\./);
-    expect(store.getAlert(first.alert.id)).toMatchObject({ status: 'open', lastSeen: '2026-11-16', cleanDays: 0 });
+    expect(await store.getAlert(first.alert.id)).toMatchObject({ status: 'open', lastSeen: '2026-11-16', cleanDays: 0 });
 
     // Copy the store, raise nv-2's yesterday spend by 25% on the copy, run again: re-shown.
-    const copyPath = join(dir, 'copy.db');
-    store.db.exec(`VACUUM INTO '${copyPath.replace(/'/g, "''")}'`);
-    const copy = openSqliteStore(copyPath);
+    const copy = await copyStore(store);
     try {
-      setMetric(copy, 'nv-2', '2026-11-15', { spendCents: 52500 });
-      const worse = check(copy, '2026-11-16');
+      await setMetric(copy, 'nv-2', '2026-11-15', { spendCents: 52500 });
+      const worse = await check(copy, '2026-11-16');
       const reshown = itemFor(worse, 'nv-2', 'daily_spend_over')!;
       expect(reshown.kind).toBe('reshown');
       expect(worse.text).toContain('Spent $525 yesterday (cap $300)');
-      expect(copy.getAlert(first.alert.id)?.shownObserved.spend_cents).toBe(52500);
+      expect((await copy.getAlert(first.alert.id))?.shownObserved.spend_cents).toBe(52500);
     } finally {
-      copy.close();
+      await closeStore(copy);
     }
     // The original store is untouched by the copy.
-    expect(store.getAlert(first.alert.id)?.shownObserved.spend_cents).toBe(42000);
+    expect((await store.getAlert(first.alert.id))?.shownObserved.spend_cents).toBe(42000);
 
     // Data back to normal for 2 consecutive check dates: resolved.
-    extendData(store, '2026-11-16', '2026-11-20');
-    check(store, '2026-11-17');
-    expect(store.getAlert(first.alert.id)).toMatchObject({ status: 'open', cleanDays: 1 });
-    const d18 = check(store, '2026-11-18');
-    expect(store.getAlert(first.alert.id)).toMatchObject({ status: 'resolved', cleanDays: 2 });
+    await extendData(store, '2026-11-16', '2026-11-20');
+    await check(store, '2026-11-17');
+    expect(await store.getAlert(first.alert.id)).toMatchObject({ status: 'open', cleanDays: 1 });
+    const d18 = await check(store, '2026-11-18');
+    expect(await store.getAlert(first.alert.id)).toMatchObject({ status: 'resolved', cleanDays: 2 });
     expect(d18.text).not.toContain('Trial – Retargeting');
 
     // A resolved alert that fires again is a new alert.
-    setMetric(store, 'nv-2', '2026-11-19', OVER_CAP);
-    const d20 = check(store, '2026-11-20');
+    await setMetric(store, 'nv-2', '2026-11-19', OVER_CAP);
+    const d20 = await check(store, '2026-11-20');
     const refired = itemFor(d20, 'nv-2', 'daily_spend_over')!;
     expect(refired.kind).toBe('new');
     expect(refired.alert.id).not.toBe(first.alert.id);
-    expect(store.getAlert(first.alert.id)?.status).toBe('resolved');
+    expect((await store.getAlert(first.alert.id))?.status).toBe('resolved');
   });
 
-  it('one clean day then a hit resets clean_days', () => {
-    extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': OVER_CAP });
-    setMetric(store, 'nv-2', '2026-11-16', { spendCents: 21000, conversions: 6, impressions: 17500, clicks: 245 });
-    const id = itemFor(check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
-    check(store, '2026-11-16');
-    check(store, '2026-11-17'); // yesterday 11-16 normal
-    expect(store.getAlert(id)).toMatchObject({ status: 'open', cleanDays: 1 });
-    check(store, '2026-11-18'); // yesterday 11-17 over cap again
-    expect(store.getAlert(id)).toMatchObject({ status: 'open', cleanDays: 0 });
+  it('one clean day then a hit resets clean_days', async () => {
+    await extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': OVER_CAP });
+    await setMetric(store, 'nv-2', '2026-11-16', { spendCents: 21000, conversions: 6, impressions: 17500, clicks: 245 });
+    const id = itemFor(await check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
+    await check(store, '2026-11-16');
+    await check(store, '2026-11-17'); // yesterday 11-16 normal
+    expect(await store.getAlert(id)).toMatchObject({ status: 'open', cleanDays: 1 });
+    await check(store, '2026-11-18'); // yesterday 11-17 over cap again
+    expect(await store.getAlert(id)).toMatchObject({ status: 'open', cleanDays: 0 });
   });
 
-  it('ack hides an open alert while it keeps firing', () => {
-    extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': OVER_CAP });
-    const id = itemFor(check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
-    expect(acknowledge(store, id).ok).toBe(true);
+  it('ack hides an open alert while it keeps firing', async () => {
+    await extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': OVER_CAP });
+    const id = itemFor(await check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
+    expect((await acknowledge(store, id)).ok).toBe(true);
 
     for (const date of ['2026-11-16', '2026-11-17', '2026-11-18']) {
-      const c = check(store, date);
+      const c = await check(store, date);
       expect(itemFor(c, 'nv-2', 'daily_spend_over')?.kind, date).toBe('suppressed');
       expect(c.text, date).not.toContain(`[${id}]`);
-      expect(store.getAlert(id)?.status).toBe('acknowledged');
+      expect((await store.getAlert(id))?.status).toBe('acknowledged');
     }
   });
 
-  it('an acknowledged alert is not re-shown even when it worsens', () => {
-    extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': { ...OVER_CAP, spendCents: 80000 } });
-    const id = itemFor(check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
-    acknowledge(store, id);
-    const c = check(store, '2026-11-17');
+  it('an acknowledged alert is not re-shown even when it worsens', async () => {
+    await extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': { ...OVER_CAP, spendCents: 80000 } });
+    const id = itemFor(await check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
+    await acknowledge(store, id);
+    const c = await check(store, '2026-11-17');
     expect(itemFor(c, 'nv-2', 'daily_spend_over')?.kind).toBe('suppressed');
   });
 
-  it('snooze --days 3 hides it for 3 check dates, then it reappears', () => {
-    extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': OVER_CAP });
-    const id = itemFor(check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
-    const s = snooze(store, id, 3);
+  it('snooze --days 3 hides it for 3 check dates, then it reappears', async () => {
+    await extendData(store, '2026-11-16', '2026-11-20', { 'nv-2': OVER_CAP });
+    const id = itemFor(await check(store, '2026-11-15'), 'nv-2', 'daily_spend_over')!.alert.id;
+    const s = await snooze(store, id, 3);
     expect(s.ok && s.alert.snoozedUntil).toBe('2026-11-18');
 
     for (const date of ['2026-11-16', '2026-11-17', '2026-11-18']) {
-      const c = check(store, date);
+      const c = await check(store, date);
       expect(itemFor(c, 'nv-2', 'daily_spend_over')?.kind, date).toBe('suppressed');
       expect(c.text, date).not.toContain(`[${id}]`);
-      expect(store.getAlert(id)?.status).toBe('snoozed');
+      expect((await store.getAlert(id))?.status).toBe('snoozed');
     }
-    const back = check(store, '2026-11-19');
+    const back = await check(store, '2026-11-19');
     expect(itemFor(back, 'nv-2', 'daily_spend_over')?.kind).toBe('reshown');
     expect(back.text).toContain(`[${id}] Overspend · Trial – Retargeting`);
-    expect(store.getAlert(id)).toMatchObject({ status: 'open', snoozedUntil: null });
+    expect(await store.getAlert(id)).toMatchObject({ status: 'open', snoozedUntil: null });
   });
 
-  it('ack and snooze refuse unknown and resolved alerts', () => {
-    expect(acknowledge(store, 'zzzz')).toEqual({ ok: false, reason: 'No alert with id zzzz.' });
-    const id = itemFor(check(store, '2026-11-16'), 'nv-2', 'daily_spend_over')!.alert.id;
-    store.resolveAlert(id);
-    expect(snooze(store, id, 3)).toEqual({ ok: false, reason: `Alert ${id} is resolved.` });
-    expect(snooze(store, id, 0).ok).toBe(false);
+  it('ack and snooze refuse unknown and resolved alerts', async () => {
+    expect(await acknowledge(store, 'zzzz')).toEqual({ ok: false, reason: 'No alert with id zzzz.' });
+    const id = itemFor(await check(store, '2026-11-16'), 'nv-2', 'daily_spend_over')!.alert.id;
+    await store.resolveAlert(id);
+    expect(await snooze(store, id, 3)).toEqual({ ok: false, reason: `Alert ${id} is resolved.` });
+    expect((await snooze(store, id, 0)).ok).toBe(false);
   });
 
-  it('the same fresh check gives the same digest and the same alert ids', () => {
-    const a = check(store, '2026-11-16').text;
-    store.clearHistory();
-    const b = check(store, '2026-11-16').text;
+  it('the same fresh check gives the same digest and the same alert ids', async () => {
+    const a = (await check(store, '2026-11-16')).text;
+    await store.clearHistory();
+    const b = (await check(store, '2026-11-16')).text;
     expect(b).toBe(a);
   });
 });

@@ -6,26 +6,26 @@ import type { Digest } from '../src/digest/model.js';
 import { postToSlack } from '../src/digest/post.js';
 import { escapeMrkdwn, renderSlack } from '../src/digest/slack.js';
 import { renderText } from '../src/digest/text.js';
-import type { SqliteStore } from '../src/store/sqlite.js';
-import { check, failingSource, seededStore } from './runner-helpers.js';
+import type { PostgresStore } from '../src/store/postgres.js';
+import { check, closeStore, failingSource, seededStore, type Checked } from './runner-helpers.js';
 
 type Case = 'demo' | 'all_clear' | 'some_failed' | 'all_failed';
 
-let store: SqliteStore;
+let store: PostgresStore;
 const digests = {} as Record<Case, Digest>;
 
-beforeAll(() => {
-  store = seededStore();
-  const digestOf = (c: ReturnType<typeof check>) => digestForRun(store, c.result.run, true);
-  digests.demo = digestOf(check(store, '2026-11-16'));
-  store.clearHistory();
-  digests.all_clear = digestOf(check(store, '2026-10-10'));
-  store.clearHistory();
-  digests.some_failed = digestOf(check(store, '2026-11-16', failingSource(store, ['peak-gyms'])));
-  store.clearHistory();
-  digests.all_failed = digestOf(check(store, '2026-11-16', failingSource(store, 'all')));
+beforeAll(async () => {
+  store = await seededStore();
+  const digestOf = async (c: Promise<Checked>) => digestForRun(store, (await c).result.run, true);
+  digests.demo = await digestOf(check(store, '2026-11-16'));
+  await store.clearHistory();
+  digests.all_clear = await digestOf(check(store, '2026-10-10'));
+  await store.clearHistory();
+  digests.some_failed = await digestOf(check(store, '2026-11-16', failingSource(store, ['peak-gyms'])));
+  await store.clearHistory();
+  digests.all_failed = await digestOf(check(store, '2026-11-16', failingSource(store, 'all')));
 });
-afterAll(() => store.close());
+afterAll(() => closeStore(store));
 
 const CASES: Case[] = ['demo', 'all_clear', 'some_failed', 'all_failed'];
 
@@ -84,9 +84,10 @@ describe('gate 2: all clear never appears when any client failed', () => {
     }
   });
 
-  it('a failure on an otherwise clean date is still not all clear', () => {
-    store.clearHistory();
-    const d = digestForRun(store, check(store, '2026-10-10', failingSource(store, ['ledger'])).result.run, true);
+  it('a failure on an otherwise clean date is still not all clear', async () => {
+    await store.clearHistory();
+    const c = await check(store, '2026-10-10', failingSource(store, ['ledger']));
+    const d = await digestForRun(store, c.result.run, true);
     expect(d.kind).toBe('report');
     for (const out of renderAll(d)) expect(out.toLowerCase()).not.toContain('all clear');
     expect(renderText(d).startsWith('Could not check: Ledger & Co.')).toBe(true);
