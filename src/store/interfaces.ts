@@ -57,7 +57,7 @@ export interface AlertStore {
   getLastRunForDate(checkDate: string): Promise<Run | undefined>;
   countRunsForDate(checkDate: string): Promise<number>;
   /** The run with the latest check date (most recent if several). */
-  getLatestRun(): Promise<Run | undefined>;
+  getLatestRun(agencyId?: string): Promise<Run | undefined>;
   addRunEvent(event: RunEvent): Promise<void>;
   listRunEvents(runId: string): Promise<RunEvent[]>;
   addRunItems(items: RunItem[]): Promise<void>;

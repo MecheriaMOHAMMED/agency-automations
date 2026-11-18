@@ -28,6 +28,8 @@ export type PostgresStore = MetricsStore &
   SeedWriter & {
     readonly db: Db;
     transaction<T>(fn: (store: PostgresStore) => Promise<T>): Promise<T>;
+    /** The same data, limited to one agency's clients (the instance's own, or the sample agency). */
+    forAgency(agencyId: string): MetricsStore;
   };
 
 // Ad platform names in the domain vs. connection sources in the database.
@@ -52,7 +54,7 @@ interface AlertRow {
   headline: string; snoozed_until: string | null; clean_days: number;
 }
 interface RunRow {
-  id: string; check_date: string; started_at: string; finished_at: string; status: string;
+  id: string; agency_id: string | null; check_date: string; started_at: string; finished_at: string; status: string;
   clients_checked: number; clients_failed: number;
 }
 interface RunEventRow { id: number; run_id: string; level: string; message: string; detail: string | null }
@@ -87,6 +89,7 @@ const toAlert = (r: AlertRow): Alert => ({
 const toRun = (r: RunRow): Run => ({
   id: r.id, checkDate: r.check_date, startedAt: r.started_at, finishedAt: r.finished_at,
   status: r.status as RunStatus, clientsChecked: r.clients_checked, clientsFailed: r.clients_failed,
+  ...(r.agency_id ? { agencyId: r.agency_id } : {}),
 });
 const toRunEvent = (r: RunEventRow): RunEvent => ({
   id: r.id, runId: r.run_id, level: r.level as EventLevel, message: r.message, detail: r.detail,
@@ -114,6 +117,13 @@ export function createPostgresStore(db: Db): PostgresStore {
   const store: PostgresStore = {
     db,
     transaction: (fn) => db.transaction((tx) => fn(createPostgresStore(tx))),
+
+    forAgency: (agencyId) => ({
+      listClients: async () =>
+        (await db.query<ClientRow>(`SELECT * FROM clients WHERE agency_id = $1 ORDER BY seq`, [agencyId])).map(toClient),
+      listAdsets: (clientId) => store.listAdsets(clientId),
+      getMetrics: (adsetId, from, to) => store.getMetrics(adsetId, from, to),
+    }),
 
     // MetricsStore
     listClients: async () =>
@@ -175,11 +185,11 @@ export function createPostgresStore(db: Db): PostgresStore {
 
     saveRun: async (r) => {
       await db.query(
-        `INSERT INTO runs (id, period_key, check_date, started_at, finished_at, status, clients_checked, clients_failed)
-         VALUES ($1, $2, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO runs (id, period_key, check_date, started_at, finished_at, status, clients_checked, clients_failed, agency_id)
+         VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (id) DO UPDATE SET finished_at = EXCLUDED.finished_at, status = EXCLUDED.status,
            clients_checked = EXCLUDED.clients_checked, clients_failed = EXCLUDED.clients_failed`,
-        [r.id, r.checkDate, r.startedAt, r.finishedAt, r.status, r.clientsChecked, r.clientsFailed],
+        [r.id, r.checkDate, r.startedAt, r.finishedAt, r.status, r.clientsChecked, r.clientsFailed, r.agencyId ?? null],
       );
     },
     getRun: async (id) => {
@@ -195,8 +205,13 @@ export function createPostgresStore(db: Db): PostgresStore {
     },
     countRunsForDate: async (checkDate) =>
       (await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM runs WHERE check_date = $1`, [checkDate]))?.n ?? 0,
-    getLatestRun: async () => {
-      const r = await one<RunRow>(`SELECT * FROM runs ORDER BY check_date DESC, finished_at DESC, seq DESC LIMIT 1`);
+    getLatestRun: async (agencyId) => {
+      const r = agencyId === undefined
+        ? await one<RunRow>(`SELECT * FROM runs ORDER BY check_date DESC, finished_at DESC, seq DESC LIMIT 1`)
+        : await one<RunRow>(
+            `SELECT * FROM runs WHERE agency_id = $1 ORDER BY check_date DESC, finished_at DESC, seq DESC LIMIT 1`,
+            [agencyId],
+          );
       return r ? toRun(r) : undefined;
     },
     addRunEvent: async (e) => {
@@ -274,6 +289,9 @@ export function createPostgresStore(db: Db): PostgresStore {
     clearSampleData: async () => {
       await db.exec(
         `DELETE FROM alerts WHERE client_id IN (SELECT id FROM clients WHERE is_sample);
+         DELETE FROM run_items WHERE run_id IN (SELECT id FROM runs WHERE agency_id IN (SELECT id FROM agency WHERE is_sample));
+         DELETE FROM run_events WHERE run_id IN (SELECT id FROM runs WHERE agency_id IN (SELECT id FROM agency WHERE is_sample));
+         DELETE FROM runs WHERE agency_id IN (SELECT id FROM agency WHERE is_sample);
          DELETE FROM agency WHERE is_sample;`,
       );
     },

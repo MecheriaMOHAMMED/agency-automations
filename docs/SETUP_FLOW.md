@@ -107,7 +107,7 @@ Steps:
 
 ## 6. Slack (about 3 minutes)
 
-Generated for the user: a **Create Slack app** link. The manifest is pre-filled with the name `Agency automations`, the bot scopes (`chat:write`, `channels:join`, `channels:manage`, `channels:read`, `users:read`, `users:read.email`) and this instance's interactivity URL.
+Generated for the user: a **Create Slack app** link. The manifest is pre-filled with the name `Agency automations`, the bot scopes (`chat:write`, `channels:join`, `channels:manage`, `channels:read`, `groups:read`, `users:read`, `users:read.email`) and this instance's interactivity URL.
 
 Steps:
 1. Click **Create Slack app**, pick your workspace, then click **Next → Create**.
@@ -121,7 +121,8 @@ Test: the app posts "Test message from your agency automations" in the chosen ch
 | Code | Message | Fix |
 |---|---|---|
 | `slack_invalid_auth` | Slack didn't accept this token. | Copy the **Bot User OAuth Token** (starts with `xoxb-`) from OAuth & Permissions (step 3). |
-| `slack_bad_signing_secret` | A Slack button click couldn't be verified. | Copy the **Signing Secret** again from Basic Information (step 4). |
+| `slack_bad_signing_secret` | This doesn't look like a Slack signing secret (or, later, a Slack button click couldn't be verified). | Open Basic Information, then App credentials. Next to Signing Secret click **Show**, and copy all 32 characters (step 4). |
+| `slack_channel_missing` | The channel #{channel} can't be found. | Pick the channel again from the list. |
 | `slack_not_in_channel` | The app isn't in *#{channel}*, and it's private. | In Slack, open *#{channel}* and type `/invite @Agency automations`. |
 | `slack_url_changed` | Slack buttons point to an old address for this app. | Click **Update Slack app link** and follow it. It replaces the address in one step. |
 | `slack_missing_scope` | The Slack app is missing a permission: *{scope}*. | Click **Create Slack app** again to update it, then reinstall (step 2). |

@@ -9,7 +9,9 @@ import {
   acceptInvite, createInvite, createOwner, createSession, endSession, hasOwner, inviteIsValid, listUsers, login,
   SESSION_DAYS, setTheme, userForSession, type Theme, type User,
 } from './auth.js';
+import type { FetchLike } from '../connections/types.js';
 import { Layout } from './layout.js';
+import { registerToolRoutes, toolReadiness } from './routes-tools.js';
 import {
   AgencySetupPage, HomePage, InvitePage, LoginPage, NotFoundPage, OwnerSetupPage, ProblemPage, TeamPage,
   type BootProblem,
@@ -20,6 +22,10 @@ export interface AppDeps {
   db: Db | null;
   bootProblem: BootProblem | null;
   now: () => Date;
+  /** APP_SECRET, for the settings vault. Required unless there is a boot problem. */
+  appSecret?: string;
+  /** HTTP client for external services; tests pass recorded fixtures. */
+  fetch?: FetchLike;
 }
 
 type Env = { Variables: { user: User | null; theme: Theme } };
@@ -122,7 +128,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
     if (!user) return c.redirect('/login', 303);
     const agency = await getMainAgency(db());
     if (!agency) return user.role === 'owner' ? c.redirect('/setup/agency', 303) : render(c, 'Almost ready', <NotFoundPage />);
-    return render(c, 'Home', <HomePage user={user} agency={agency} />, { current: '/' });
+    return render(c, 'Home', <HomePage user={user} agency={agency} readiness={await toolReadiness(db())} />, { current: '/' });
   });
 
   app.get('/setup/owner', async (c) => {
@@ -227,6 +233,21 @@ export function createApp(deps: AppDeps): Hono<Env> {
     }
     await startSession(c, result.value.id);
     return c.redirect('/', 303);
+  });
+
+  registerToolRoutes(app, {
+    db: deps.db!,
+    appSecret: deps.appSecret ?? '',
+    now: deps.now,
+    fetch: deps.fetch ?? ((url, init) => fetch(url, init)),
+    render,
+    requireOwner,
+    field,
+    origin: (c) => {
+      const u = new URL(c.req.url);
+      const host = c.req.header('x-forwarded-host') ?? u.host;
+      return `${isHttps(c) ? 'https' : u.protocol.replace(':', '')}://${host}`;
+    },
   });
 
   app.notFound((c) => render(c, 'Page not found', <NotFoundPage />, { status: 404, narrow: true }));

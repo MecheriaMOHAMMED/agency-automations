@@ -13,6 +13,8 @@ export interface RunDeps {
   rules: readonly WatchRule[];
   /** Wall-clock timestamp for run bookkeeping only. Never used in evaluation. */
   timestamp: () => string;
+  /** Recorded on the run so the app can tell the agency's runs from the sample agency's. */
+  agencyId?: string;
 }
 
 export interface FailedClient {
@@ -143,6 +145,7 @@ export async function runCheck(deps: RunDeps, checkDate: string): Promise<RunRes
     status,
     clientsChecked: checkedIds.size,
     clientsFailed: failed.length,
+    ...(deps.agencyId ? { agencyId: deps.agencyId } : {}),
   };
 
   const runItems: RunItem[] = items.map(({ alert, kind }) => toRunItem(runId, alert, kind));

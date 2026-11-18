@@ -106,6 +106,8 @@ export interface Run {
   status: RunStatus;
   clientsChecked: number;
   clientsFailed: number;
+  /** The agency the run belongs to (the instance's agency or the sample agency). */
+  agencyId?: string;
 }
 
 export interface RunEvent {

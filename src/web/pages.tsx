@@ -125,30 +125,33 @@ export const LoginPage = (props: { error?: string | null; email?: string }) => (
   </div>
 );
 
-const TOOLS = [
-  { name: 'Morning watcher', text: 'Flags ad sets that break your rules, in one digest each morning.' },
-  { name: 'Client reporting', text: 'Drafts weekly or monthly reports for you to approve and send.' },
-  { name: 'Onboarding', text: 'Sets up the folder, task list, channel and welcome email for a new client.' },
-];
-
-export const HomePage = (props: { user: User; agency: AgencySettings }) => (
-  <div class="stack">
-    <div>
-      <h1>{props.agency.name}</h1>
-      <p class="lead">Signed in as {props.user.name}. Timezone {props.agency.timezone}, currency {props.agency.currency}, morning check at <span class="fig">{props.agency.checkTime}</span>.</p>
+export const HomePage = (props: { user: User; agency: AgencySettings; readiness: { watcher: boolean } }) => {
+  const owner = props.user.role === 'owner';
+  const tools = [
+    { name: 'Morning watcher', text: 'Flags ad sets that break your rules, in one digest each morning.', ready: props.readiness.watcher, href: '/watcher' },
+    { name: 'Client reporting', text: 'Drafts weekly or monthly reports for you to approve and send.', ready: false, soon: true },
+    { name: 'Onboarding', text: 'Sets up the folder, task list, channel and welcome email for a new client.', ready: false, soon: true },
+  ];
+  return (
+    <div class="stack">
+      <div>
+        <h1>{props.agency.name}</h1>
+        <p class="lead">Signed in as {props.user.name}. Timezone {props.agency.timezone}, currency {props.agency.currency}, morning check at <span class="fig">{props.agency.checkTime}</span>.</p>
+      </div>
+      <section class="grid" aria-label="Tools">
+        {tools.map((t) => (
+          <div class="card stack">
+            <span class="label">{t.name}</span>
+            <p>{t.text}</p>
+            <span class="status"><span class={t.ready ? 'dot on' : 'dot'} aria-hidden="true" />{t.ready ? 'Ready' : t.soon ? 'Coming soon' : 'Not set up yet'}</span>
+            {t.ready && t.href ? <a href={t.href}>Open</a> : !t.soon && owner ? <a href="/setup">Set up</a> : null}
+          </div>
+        ))}
+      </section>
+      {owner && !props.readiness.watcher ? <p><a class="btn primary" href="/setup">Continue setup</a></p> : null}
     </div>
-    <section class="grid" aria-label="Tools">
-      {TOOLS.map((t) => (
-        <div class="card stack">
-          <span class="label">{t.name}</span>
-          <p>{t.text}</p>
-          <span class="status"><span class="dot" aria-hidden="true" />Not set up yet</span>
-        </div>
-      ))}
-    </section>
-    <p class="muted">Tool setup arrives in the next update. Your account and agency details are saved.</p>
-  </div>
-);
+  );
+};
 
 export const TeamPage = (props: { users: User[]; inviteLink?: string | null; error?: string | null }) => (
   <div class="stack">

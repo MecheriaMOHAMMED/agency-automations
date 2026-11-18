@@ -71,6 +71,38 @@ footer.bottom a { color: var(--muted); }
 .theme button { font: inherit; font-size: 13px; color: var(--muted); background: none; border: 1px solid transparent;
   border-radius: 6px; padding: 2px 8px; cursor: pointer; }
 .theme button[aria-pressed="true"] { color: var(--text); border-color: var(--border); }
+.row-between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+.row-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.steps li > span { display: block; font-size: 14px; }
+.steps.numbered li { padding-left: 4px; }
+code { font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.result-ok { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
+.result-ok .plain-list { flex-basis: 100%; }
+.plain-list { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.help-line { font-size: 13px; }
+.small { font-size: 13px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.actions { white-space: nowrap; text-align: right; }
+.actions .btn { height: 32px; padding: 0 12px; font-size: 14px; }
+.summary { font-size: 17px; font-weight: 600; }
+.alerts { list-style: none; margin: 0; padding: 0; }
+.alert-row { padding: 12px 0; }
+.alert-row + .alert-row { border-top: 1px solid var(--border); }
+.alert-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 12px; }
+.sev { color: var(--muted); font-weight: 400; }
+.sev.high { color: var(--text); font-weight: 600; }
+.alert-id { font-family: var(--mono); color: var(--muted); margin-left: auto; }
+.alert-subject { font-weight: 600; margin: 4px 0 2px; }
+.alert-headline { margin: 0; }
+.sample-tag { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+.card h2 { margin-bottom: 4px; }
+@media (max-width: 640px) {
+  table.connections thead { display: none; }
+  table.connections tr { display: block; border-bottom: 1px solid var(--border); padding: 8px 0; }
+  table.connections td { display: block; border: 0; padding: 4px 0; text-align: left; }
+  .actions { text-align: left; }
+}
 h1, h2, p, td, li { overflow-wrap: anywhere; }
 @media (max-width: 640px) { main { padding-top: 24px; } .theme { margin-left: 0; } }
 `;

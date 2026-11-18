@@ -32,7 +32,7 @@ async function boot(): Promise<{ db: Db | null; bootProblem: BootProblem | null 
 }
 
 const { db, bootProblem } = await boot();
-const app = createApp({ db, bootProblem, now });
+const app = createApp({ db, bootProblem, now, appSecret: process.env.APP_SECRET ?? '' });
 const port = Number(process.env.PORT ?? 3000);
 serve({ fetch: app.fetch, port }, () => {
   console.log(`[web] listening on port ${port}${bootProblem ? ` (setup problem: ${bootProblem})` : ''}`);
