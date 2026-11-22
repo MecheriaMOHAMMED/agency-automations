@@ -216,6 +216,7 @@ export const HistoryPage = (props: { runs: (Run & { trigger: string })[] }) => (
   <div class="stack">
     <p class="muted"><a href="/watcher">Watcher</a> · History</p>
     <h1>Check history</h1>
+    <p class="lead">Every check, scheduled or run by hand. Open one to see its digest as it was that day.</p>
     {props.runs.length === 0 ? <p class="muted">No checks yet.</p> : (
       <table>
         <thead><tr><th scope="col">Date</th><th scope="col">How</th><th scope="col">Result</th><th scope="col">Accounts</th></tr></thead>
@@ -243,5 +244,6 @@ export const WatcherHeader = (props: { isOwner: boolean; children?: Child }) => 
       {props.isOwner ? <form method="post" action="/watcher/run"><button class="btn primary" type="submit">Run check now</button></form> : null}
     </div>
     {props.children}
+    <p class="lead" style="flex-basis:100%;margin:0">Each morning every watched ad set is checked against your rules. Acknowledge hides an alert while it keeps firing; Snooze hides it for 1, 3 or 7 days. An alert that gets 20% worse shows again.</p>
   </div>
 );

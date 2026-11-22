@@ -28,11 +28,14 @@ function withFigures(s: string): string {
 
 const CSS = `
 :root {
-  --bg: #0B0B0C; --card: #161618; --border: #2A2A2E;
-  --text: #F4F4F5; --muted: #A1A1AA; --accent: #C99A4A;
-  --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  color-scheme: dark;
+  --bg: #FFFFFF; --card: #FFFFFF; --border: #E4E4E7;
+  --text: #18181B; --muted: #71717A; --accent: #B7410E;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #09090B; --card: #18181B; --border: #27272A; --text: #FAFAFA; --muted: #A1A1AA; --accent: #E8743B; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }

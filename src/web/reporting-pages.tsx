@@ -381,6 +381,7 @@ table{width:100%;border-collapse:collapse;margin:16px 0}td,th{text-align:left;pa
 export const SettingsPage = (props: { agency: AgencySettings; contactLine: boolean; timezones: string[]; currencies: string[]; message?: string | null; ok?: boolean }) => (
   <div class="stack">
     <h1>Settings</h1>
+    <p class="lead">Your agency's details. Changes apply from the next check and the next report.</p>
     <Message text={props.message} ok={props.ok} />
     <form class="stack" method="post" action="/settings">
       <div class="field"><label for="name">Agency name</label><input id="name" name="name" required value={props.agency.name} /></div>

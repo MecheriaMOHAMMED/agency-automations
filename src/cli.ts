@@ -12,7 +12,7 @@ import { renderSlack } from './digest/slack.js';
 import { renderText } from './digest/text.js';
 import { acknowledge, snooze } from './runner/actions.js';
 import { runCheck } from './runner/check.js';
-import { AGENCY } from './seed/fixtures.js';
+import { AGENCY, DEMO_CHECK_DATE } from './seed/fixtures.js';
 import { seedDemo } from './seed/generate.js';
 import { openDb } from './store/db.js';
 import { migrate } from './store/migrate.js';
@@ -25,6 +25,7 @@ export const PREVIEW_PATH = 'out/digest.html';
 const SAMPLE_LABEL = 'Sample data';
 
 const USAGE = `Usage:
+  npm run demo
   npm run seed
   npm run check -- --date YYYY-MM-DD [--fresh] [--post]
   npm run digest -- --date YYYY-MM-DD [--format text|slack|html]
@@ -123,11 +124,16 @@ async function cmdSeed(): Promise<void> {
 async function cmdCheck(args: Args): Promise<void> {
   const date = dateFlag(args, true)!;
   await withStore(async (store) => {
-    const agency = (await store.listAgencies())[0];
+    // The sample agency when it's loaded (the developer flow), otherwise the instance's own agency.
+    const agencies = await store.listAgencies();
+    const agency = agencies.find((a) => a.id === AGENCY.id) ?? agencies[0];
     if (!agency) throw new UsageError(`No agency in ${dbLabel()}. Run "npm run seed" first.`);
     if (args.flags.fresh) await store.clearHistory();
     const result = await runCheck(
-      { source: store, alerts: store, rules: await store.listRules(agency.id), timestamp: () => new Date().toISOString() },
+      {
+        source: store.forAgency(agency.id), alerts: store, rules: await store.listRules(agency.id),
+        timestamp: () => new Date().toISOString(), agencyId: agency.id,
+      },
       date,
     );
     const digest = await digestForRun(store, result.run, await isSample(store));
@@ -191,7 +197,28 @@ async function cmdSnooze(args: Args): Promise<void> {
   });
 }
 
+/** The two-minute demo: sample data, a fresh check for the demo date, the HTML preview, the text digest. */
+async function cmdDemo(): Promise<void> {
+  await withStore(async (store) => {
+    await seedDemo(store); // replaces the sample agency and its alerts and runs; real data is untouched
+    const result = await runCheck(
+      {
+        source: store.forAgency(AGENCY.id), alerts: store, rules: await store.listRules(AGENCY.id),
+        timestamp: () => new Date().toISOString(), agencyId: AGENCY.id,
+      },
+      DEMO_CHECK_DATE,
+    );
+    const digest = await digestForRun(store, result.run, true);
+    mkdirSync(dirname(PREVIEW_PATH), { recursive: true });
+    writeFileSync(PREVIEW_PATH, renderHtml(digest));
+    process.stdout.write(renderText(digest));
+    console.log(`
+Wrote ${PREVIEW_PATH}.`);
+  });
+}
+
 const COMMANDS: Record<string, (args: Args) => Promise<void>> = {
+  demo: cmdDemo,
   seed: cmdSeed,
   check: cmdCheck,
   digest: cmdDigest,
@@ -205,7 +232,7 @@ async function main(argv: string[]): Promise<number> {
   const name = args.positional[0];
   const command = name ? COMMANDS[name] : undefined;
   if (!command) {
-    console.error(name === 'demo' ? '"demo" is not built yet.' : USAGE);
+    console.error(USAGE);
     return 1;
   }
   try {

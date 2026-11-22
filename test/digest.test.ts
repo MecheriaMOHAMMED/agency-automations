@@ -134,11 +134,11 @@ describe('html details', () => {
   });
 
   it('uses the brand palette and no purple', () => {
-    for (const c of ['#0B0B0C', '#161618', '#2A2A2E', '#F4F4F5', '#A1A1AA', '#C99A4A']) expect(html()).toContain(c);
+    // docs/DESIGN.md tokens, light and dark: graphite neutrals with the rust accent.
+    const TOKENS = ['#FFFFFF', '#E4E4E7', '#18181B', '#71717A', '#B7410E', '#09090B', '#27272A', '#FAFAFA', '#A1A1AA', '#E8743B'];
+    for (const c of TOKENS) expect(html()).toContain(c);
     const hexes = html().match(/#[0-9a-fA-F]{6}\b/g) ?? [];
-    expect(new Set(hexes.map((h) => h.toUpperCase()))).toEqual(
-      new Set(['#0B0B0C', '#161618', '#2A2A2E', '#F4F4F5', '#A1A1AA', '#C99A4A']),
-    );
+    expect(new Set(hexes.map((h) => h.toUpperCase()))).toEqual(new Set(TOKENS));
     expect(html()).not.toMatch(/gradient|purple|violet|box-shadow|text-shadow/i);
   });
 
