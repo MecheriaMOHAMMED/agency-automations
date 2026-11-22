@@ -9,6 +9,9 @@ import { listSlackChannels, slackManifestUrl, testSlackPost, testSlackToken, val
 import { createPostgresStore } from '../store/postgres.js';
 import type { Db } from '../store/db.js';
 import { getMainAgency } from './agency.js';
+import { retestReportingConnection } from '../reporting/connections.js';
+import { listActiveConfigs } from '../reporting/run.js';
+import type { TransportFactory } from '../outputs/email.js';
 import { googleAdsStatus } from '../connectors/google-ads.js';
 import { localTime } from '../domain/localtime.js';
 import { listLiveClients } from '../store/live.js';
@@ -36,6 +39,7 @@ export interface ToolRouteContext {
   requireOwner: (c: Context<Env>) => Promise<Response | null>;
   field: (body: Record<string, unknown>, name: string) => string;
   origin: (c: Context<Env>) => string;
+  mail?: TransportFactory;
 }
 
 const log = (action: string, raw?: string) => {
@@ -52,6 +56,9 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
     google_ads_script: await getConnection(db, 'google_ads_script'),
     csv: await getConnection(db, 'csv'),
     slack: await getConnection(db, 'slack'),
+    smtp: await getConnection(db, 'smtp'),
+    ai: await getConnection(db, 'ai'),
+    google: await getConnection(db, 'google'),
   });
 
   // ---------- Setup overview ----------
@@ -59,7 +66,8 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
     const blocked = await requireOwner(c);
     if (blocked) return blocked;
     const r = await records();
-    return render(c, 'Setup', <SetupOverview meta={r.meta_ads} gads={r.google_ads_script} csv={r.csv} slack={r.slack} sampleLoaded={await hasSample(store)} watchedClients={(await listLiveClients(db, { watchedOnly: true })).length} />, { current: '/setup' });
+    return render(c, 'Setup', <SetupOverview meta={r.meta_ads} gads={r.google_ads_script} csv={r.csv} slack={r.slack} smtp={r.smtp} ai={r.ai} google={r.google}
+      activeReports={(await listActiveConfigs(db)).length} sampleLoaded={await hasSample(store)} watchedClients={(await listLiveClients(db, { watchedOnly: true })).length} />, { current: '/setup' });
   });
 
   // ---------- Meta ----------
@@ -195,6 +203,8 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
         result = { ...result, summary: channel ? `${result.summary} Digest channel: #${channel}.` : `${result.summary} Pick a channel to finish.` };
       }
       await recordTest(db, 'slack', result, now());
+    } else if (kind === 'smtp' || kind === 'ai' || kind === 'google') {
+      result = await retestReportingConnection({ db, vault: vault(), fetch: ctx.fetch, now, ...(ctx.mail ? { mail: ctx.mail } : {}) }, kind);
     } else if (kind === 'google_ads_script') {
       const rec = await getConnection(db, 'google_ads_script');
       const agency = await getMainAgency(db);
@@ -241,9 +251,13 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
   });
 }
 
-/** Whether each tool has what it needs (for the home page): a data source and at least one watched client. */
-export async function toolReadiness(db: Db): Promise<{ watcher: boolean }> {
+/** Whether each tool has what it needs (for the home page). */
+export async function toolReadiness(db: Db): Promise<{ watcher: boolean; reporting: boolean }> {
   const all = await listConnections(db);
   const source = all.some((r) => ['meta_ads', 'google_ads_script', 'csv'].includes(r.kind) && r.status === 'ok');
-  return { watcher: source && (await listLiveClients(db, { watchedOnly: true })).length > 0 };
+  const email = all.some((r) => r.kind === 'smtp' && r.status === 'ok');
+  return {
+    watcher: source && (await listLiveClients(db, { watchedOnly: true })).length > 0,
+    reporting: email && (await listActiveConfigs(db)).length > 0,
+  };
 }

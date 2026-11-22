@@ -174,7 +174,7 @@ Steps:
 2. Click **Enable Google Analytics Data API**, then **Enable Google Drive API**. Both are direct links.
 3. Open **Service accounts → Create service account**, name it `agency-automations`, and click **Done**.
 4. Open it → **Keys → Add key → JSON**. A file downloads. Drag it here.
-5. **For GA4:** in Google Analytics, go to **Admin → Property access management → +**. Add the email shown here, with role **Viewer**. Then pick the property from the list.
+5. **For GA4:** in Google Analytics, go to **Admin → Property access management → +**. Add the email shown here, with role **Viewer**. Then paste each client's **Property ID** (Admin → Property details) in that client's report settings and click **Save and test GA4**.
 6. **For Drive:** open your **Shared drive → Manage members**. Add the email shown here as **Content manager**, then paste the shared drive link here.
 
 Tests: GA4 reads yesterday's sessions ("Read 1,284 sessions for yesterday"). Drive creates and deletes a test folder.

@@ -19,10 +19,11 @@ export interface LayoutProps {
 const NAV: { href: string; label: string; ownerOnly?: boolean }[] = [
   { href: '/', label: 'Home' },
   { href: '/watcher', label: 'Watcher' },
+  { href: '/reporting', label: 'Reports' },
   { href: '/clients', label: 'Clients', ownerOnly: true },
   { href: '/setup', label: 'Setup', ownerOnly: true },
   { href: '/connections', label: 'Connections', ownerOnly: true },
-  { href: '/team', label: 'Team', ownerOnly: true },
+  { href: '/settings', label: 'Settings', ownerOnly: true },
 ];
 
 export function Layout(props: LayoutProps) {

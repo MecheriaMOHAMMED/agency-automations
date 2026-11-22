@@ -23,12 +23,14 @@
   "dependencies": {
     "@hono/node-server": "^2.1.9",
     "hono": "^4.13.19",
+    "nodemailer": "^10.6.1",
     "postgres": "^4.1.1",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",
     "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"
   }

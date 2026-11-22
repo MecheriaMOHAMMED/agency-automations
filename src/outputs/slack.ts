@@ -150,7 +150,9 @@ export function verifySlackSignature(
 
 export type SlackAction =
   | { kind: 'ack'; alertId: string; user: string; responseUrl?: string }
-  | { kind: 'snooze'; days: number; alertId: string; user: string; responseUrl?: string };
+  | { kind: 'snooze'; days: number; alertId: string; user: string; responseUrl?: string }
+  | { kind: 'report_approve'; reportId: string; user: string; responseUrl?: string }
+  | { kind: 'report_skip'; reportId: string; user: string; responseUrl?: string };
 
 /** Reads the first button action from a block_actions payload. */
 export function parseSlackAction(payloadJson: string): SlackAction | null {
@@ -163,6 +165,11 @@ export function parseSlackAction(payloadJson: string): SlackAction | null {
   if (p.type !== 'block_actions') return null;
   const actionId = p.actions?.[0]?.action_id ?? '';
   const user = `slack:${p.user?.username ?? p.user?.name ?? p.user?.id ?? 'unknown'}`;
+  const rep = /^(rapprove|rskip):([a-f0-9]{12})$/.exec(actionId);
+  if (rep) {
+    const base = { reportId: rep[2]!, user, ...(p.response_url ? { responseUrl: p.response_url } : {}) };
+    return rep[1] === 'rapprove' ? { kind: 'report_approve', ...base } : { kind: 'report_skip', ...base };
+  }
   const m = /^(ack|snooze(1|3|7)):([a-f0-9]{4,64})$/.exec(actionId);
   if (!m) return null;
   const base = { alertId: m[3]!, user, ...(p.response_url ? { responseUrl: p.response_url } : {}) };

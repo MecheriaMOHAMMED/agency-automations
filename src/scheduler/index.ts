@@ -7,6 +7,7 @@ import type { Db } from '../store/db.js';
 import { listLiveClients } from '../store/live.js';
 import { MAIN_AGENCY_ID, getMainAgency } from '../web/agency.js';
 import { runWatcher, type WatcherDeps } from '../watcher/run.js';
+import { processReminders, runDueReports, type ReportingDeps } from '../reporting/run.js';
 
 export type TickOutcome = 'no_agency' | 'not_due' | 'nothing_to_check' | 'already_claimed' | 'ran' | 'failed';
 
@@ -48,15 +49,24 @@ export async function tick(deps: WatcherDeps): Promise<TickOutcome> {
   }
 }
 
+/** Reports: generate the ones due now (once per client and period), then reminders and timeouts. */
+export async function tickReports(deps: ReportingDeps): Promise<{ created: number; reminded: number; skipped: number }> {
+  const created = await runDueReports(deps);
+  const { reminded, skipped } = await processReminders(deps);
+  return { created, reminded, skipped };
+}
+
 /** Starts the once-a-minute loop. Returns a function that stops it. */
-export function startScheduler(deps: WatcherDeps, everyMs = 60_000): () => void {
+export function startScheduler(deps: WatcherDeps & Partial<ReportingDeps>, everyMs = 60_000): () => void {
   let busy = false;
   const timer = setInterval(() => {
     if (busy) return;
     busy = true;
     tick(deps)
-      .then((outcome) => {
+      .then(async (outcome) => {
         if (outcome === 'ran' || outcome === 'failed') console.log(`[scheduler] ${outcome}`);
+        const r = await tickReports(deps);
+        if (r.created || r.reminded || r.skipped) console.log(`[scheduler] reports: ${JSON.stringify(r)}`);
       })
       .catch((err) => console.error(`[scheduler] tick failed: ${err instanceof Error ? err.message : String(err)}`))
       .finally(() => {

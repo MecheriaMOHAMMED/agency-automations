@@ -13,6 +13,8 @@ import type { FetchLike } from '../connections/types.js';
 import { Layout } from './layout.js';
 import { registerToolRoutes, toolReadiness } from './routes-tools.js';
 import { registerWatcherRoutes } from './routes-watcher.js';
+import { registerReportingRoutes } from './routes-reporting.js';
+import type { TransportFactory } from '../outputs/email.js';
 import { ensureDefaultRules } from '../watcher/rules-config.js';
 import {
   AgencySetupPage, HomePage, InvitePage, LoginPage, NotFoundPage, OwnerSetupPage, ProblemPage, TeamPage,
@@ -28,6 +30,8 @@ export interface AppDeps {
   appSecret?: string;
   /** HTTP client for external services; tests pass recorded fixtures. */
   fetch?: FetchLike;
+  /** Email transport; tests pass a fake so nothing is really sent. */
+  mail?: TransportFactory;
 }
 
 type Env = { Variables: { user: User | null; theme: Theme } };
@@ -107,6 +111,13 @@ export function createApp(deps: AppDeps): Hono<Env> {
   app.use('*', async (c, next) => {
     const user = await userForSession(deps.db!, getCookie(c, SESSION_COOKIE), deps.now());
     c.set('user', user);
+    // Remember the app's public address from the owner's own visits, for links in Slack messages.
+    if (user?.role === 'owner' && c.req.method === 'GET') {
+      const u = new URL(c.req.url);
+      const host = c.req.header('x-forwarded-host') ?? u.host;
+      const origin = `${isHttps(c) ? 'https' : u.protocol.replace(':', '')}://${host}`;
+      await deps.db!.query(`UPDATE agency SET app_url = $1 WHERE id = 'main' AND app_url IS DISTINCT FROM $1`, [origin]);
+    }
     if (user) c.set('theme', user.theme);
     await next();
   });
@@ -251,9 +262,11 @@ export function createApp(deps: AppDeps): Hono<Env> {
       const host = c.req.header('x-forwarded-host') ?? u.host;
       return `${isHttps(c) ? 'https' : u.protocol.replace(':', '')}://${host}`;
     },
+    ...(deps.mail ? { mail: deps.mail } : {}),
   };
   registerToolRoutes(app, toolCtx);
   registerWatcherRoutes(app, toolCtx);
+  registerReportingRoutes(app, toolCtx);
 
   app.notFound((c) => render(c, 'Page not found', <NotFoundPage />, { status: 404, narrow: true }));
 

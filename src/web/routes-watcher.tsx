@@ -20,6 +20,8 @@ import {
   ensureDefaultRules, formFor, listAgencyRules, parseRuleForm, RULE_FORMS, saveAgencyRule, saveClientRule,
 } from '../watcher/rules-config.js';
 import { runWatcher } from '../watcher/run.js';
+import { approveAndSend, skipReport } from '../reporting/run.js';
+import type { TransportFactory } from '../outputs/email.js';
 import { getMainAgency, MAIN_AGENCY_ID } from './agency.js';
 import type { User } from './auth.js';
 import { DigestView } from './digest-view.js';
@@ -47,6 +49,7 @@ export interface WatcherRouteContext {
   requireOwner: (c: Context<Env>) => Promise<Response | null>;
   field: (body: Record<string, unknown>, name: string) => string;
   origin: (c: Context<Env>) => string;
+  mail?: TransportFactory;
 }
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
@@ -164,11 +167,20 @@ export function registerWatcherRoutes(app: Hono<Env>, ctx: WatcherRouteContext):
     }
     const action = parseSlackAction(new URLSearchParams(raw).get('payload') ?? '');
     if (!action) return c.body(null, 200);
-    const r = action.kind === 'ack' ? await acknowledge(store, action.alertId) : await snooze(store, action.alertId, action.days);
-    if (r.ok) await recordActor(action.alertId, action.user);
-    const text = !r.ok ? r.reason
-      : action.kind === 'ack' ? `Alert ${action.alertId} acknowledged. It stays hidden while it keeps firing.`
-        : `Alert ${action.alertId} snoozed through ${r.alert.snoozedUntil}.`;
+    let text: string;
+    if (action.kind === 'report_approve' || action.kind === 'report_skip') {
+      const rdeps = { db, vault: vault(), fetch: ctx.fetch, now, ...(ctx.mail ? { mail: ctx.mail } : {}) };
+      const out = action.kind === 'report_approve'
+        ? await approveAndSend(rdeps, action.reportId, action.user)
+        : await skipReport(rdeps, action.reportId, action.user);
+      text = out.message;
+    } else {
+      const r = action.kind === 'ack' ? await acknowledge(store, action.alertId) : await snooze(store, action.alertId, action.days);
+      if (r.ok) await recordActor(action.alertId, action.user);
+      text = !r.ok ? r.reason
+        : action.kind === 'ack' ? `Alert ${action.alertId} acknowledged. It stays hidden while it keeps firing.`
+          : `Alert ${action.alertId} snoozed through ${r.alert.snoozedUntil}.`;
+    }
     if (action.responseUrl?.startsWith('https://hooks.slack.com/')) {
       ctx.fetch(action.responseUrl, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },

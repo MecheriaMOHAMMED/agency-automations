@@ -9,9 +9,11 @@ import { CONTACT_EMAIL } from './contact.js';
 
 export const KIND_LABELS: Record<ConnectionKind, string> = {
   meta_ads: 'Meta Ads', google_ads_script: 'Google Ads', csv: 'CSV upload', slack: 'Slack',
+  smtp: 'Email', ai: 'AI provider', google: 'Google (Analytics)',
 };
 const STEP_PATH: Record<ConnectionKind, string> = {
   meta_ads: '/setup/meta', google_ads_script: '/setup/google-ads', csv: '/setup/csv', slack: '/setup/slack',
+  smtp: '/setup/email', ai: '/setup/ai', google: '/setup/google',
 };
 /** Kinds without a live test (the last import is the status). */
 const NO_TEST: ConnectionKind[] = ['csv'];
@@ -54,6 +56,10 @@ export interface SetupOverviewProps {
   gads: ConnectionRecord | null;
   csv: ConnectionRecord | null;
   slack: ConnectionRecord | null;
+  smtp: ConnectionRecord | null;
+  ai: ConnectionRecord | null;
+  google: ConnectionRecord | null;
+  activeReports: number;
   sampleLoaded: boolean;
   watchedClients: number;
 }
@@ -91,15 +97,35 @@ export const SetupOverview = (props: SetupOverviewProps) => {
           </li>
         </ol>
       </section>
-      <section class="grid" aria-label="Other tools">
-        <div class="card stack">
-          <h2>Client reporting</h2>
-          <p class="muted">Drafts weekly or monthly reports for you to approve and send. Coming soon.</p>
+      <section class="card stack" aria-labelledby="reporting-h">
+        <div class="row-between">
+          <h2 id="reporting-h">Client reporting</h2>
+          <span class="status"><span class={props.smtp?.status === 'ok' && props.activeReports > 0 ? 'dot on' : 'dot'} aria-hidden="true" />{props.smtp?.status === 'ok' && props.activeReports > 0 ? 'Ready' : 'Not set up yet'}</span>
         </div>
-        <div class="card stack">
-          <h2>Onboarding</h2>
-          <p class="muted">Sets up the folder, task list, channel and welcome email for a new client. Coming soon.</p>
-        </div>
+        <p class="muted">Drafts weekly or monthly reports from your data. You approve each one before it goes to the client. About 15 minutes.</p>
+        <ol class="steps">
+          <li>
+            <div class="row-between"><a href="/setup/email">Connect email</a><Status record={props.smtp} /></div>
+            <span class="muted">Needed to send reports to clients.</span>
+          </li>
+          <li>
+            <div class="row-between"><a href="/setup/ai">Connect an AI provider</a><Status record={props.ai} /></div>
+            <span class="muted">Optional. Writes the short summary. Without it, reports show numbers only.</span>
+          </li>
+          <li>
+            <div class="row-between"><a href="/setup/google">Connect Google Analytics</a><Status record={props.google} /></div>
+            <span class="muted">Optional. Adds sessions and conversion rate.</span>
+          </li>
+          <li>
+            <div class="row-between"><a href="/reporting">Turn on reports per client</a>
+              <span class="status"><span class={props.activeReports > 0 ? 'dot on' : 'dot'} aria-hidden="true" />{props.activeReports > 0 ? `${props.activeReports} on` : 'None yet'}</span></div>
+            <span class="muted">Pick weekly or monthly, the day, and the client's email address.</span>
+          </li>
+        </ol>
+      </section>
+      <section class="card stack" aria-label="Onboarding">
+        <h2>Onboarding</h2>
+        <p class="muted">Sets up the folder, task list, channel and welcome email for a new client. Coming soon.</p>
       </section>
       <section class="card stack" aria-labelledby="sample-h">
         <h2 id="sample-h">Try with sample data</h2>

@@ -76,6 +76,42 @@ export const ERRORS = {
     message: 'This file has no rows.',
     fix: 'Export the report again with at least one day of results, then upload it.',
   },
+  smtp_auth_failed: {
+    message: 'The email provider rejected the login.',
+    fix: 'For Gmail, use an app password (step 2), not your normal password.',
+  },
+  smtp_unreachable: {
+    message: "The app can't reach the email server.",
+    fix: "Check the host and port. For Gmail they're filled in for you.",
+  },
+  smtp_2fa_off: {
+    message: 'Gmail app passwords need 2-Step Verification.',
+    fix: 'Turn on 2-Step Verification (step 1), then create the app password.',
+  },
+  ai_invalid_key: {
+    message: "The AI provider didn't accept this key.",
+    fix: 'Create a new key and paste the whole thing.',
+  },
+  ai_model_missing: {
+    message: "That model isn't available on your account.",
+    fix: 'Pick another model, or type the model name exactly as your provider shows it.',
+  },
+  ai_quota: {
+    message: 'Your AI account is out of credit or over its limit.',
+    fix: 'Add credit with your provider, or switch provider. Reports keep going as numbers only.',
+  },
+  google_bad_key_file: {
+    message: "This isn't a Google service account key file.",
+    fix: 'Download it again from Keys, then Add key, then JSON (step 4), and drop that file here.',
+  },
+  google_api_disabled: {
+    message: 'The {api} is turned off in your Google Cloud project.',
+    fix: 'Click Enable {api} (step 2), wait a minute, and test again.',
+  },
+  ga4_no_access: {
+    message: "The app can't read GA4 property {property}.",
+    fix: 'In Google Analytics, open Admin, then Property access management. Add the email shown here as Viewer (step 5), and check the Property ID.',
+  },
   unknown: {
     message: 'Something went wrong while {action}. Nothing was changed.',
     fix: `Try again in a minute. If it happens again, contact TheDarkHorse at ${CONTACT_EMAIL}.`,

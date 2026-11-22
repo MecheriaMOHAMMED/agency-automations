@@ -125,11 +125,11 @@ export const LoginPage = (props: { error?: string | null; email?: string }) => (
   </div>
 );
 
-export const HomePage = (props: { user: User; agency: AgencySettings; readiness: { watcher: boolean } }) => {
+export const HomePage = (props: { user: User; agency: AgencySettings; readiness: { watcher: boolean; reporting: boolean } }) => {
   const owner = props.user.role === 'owner';
   const tools = [
     { name: 'Morning watcher', text: 'Flags ad sets that break your rules, in one digest each morning.', ready: props.readiness.watcher, href: '/watcher' },
-    { name: 'Client reporting', text: 'Drafts weekly or monthly reports for you to approve and send.', ready: false, soon: true },
+    { name: 'Client reporting', text: 'Drafts weekly or monthly reports for you to approve and send.', ready: props.readiness.reporting, href: '/reporting' },
     { name: 'Onboarding', text: 'Sets up the folder, task list, channel and welcome email for a new client.', ready: false, soon: true },
   ];
   return (
@@ -148,7 +148,7 @@ export const HomePage = (props: { user: User; agency: AgencySettings; readiness:
           </div>
         ))}
       </section>
-      {owner && !props.readiness.watcher ? <p><a class="btn primary" href="/setup">Continue setup</a></p> : null}
+      {owner && !(props.readiness.watcher && props.readiness.reporting) ? <p><a class="btn primary" href="/setup">Continue setup</a></p> : null}
     </div>
   );
 };
