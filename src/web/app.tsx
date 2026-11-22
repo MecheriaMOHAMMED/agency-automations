@@ -14,6 +14,7 @@ import { Layout } from './layout.js';
 import { registerToolRoutes, toolReadiness } from './routes-tools.js';
 import { registerWatcherRoutes } from './routes-watcher.js';
 import { registerReportingRoutes } from './routes-reporting.js';
+import { registerOnboardingRoutes } from './routes-onboarding.js';
 import type { TransportFactory } from '../outputs/email.js';
 import { ensureDefaultRules } from '../watcher/rules-config.js';
 import {
@@ -32,6 +33,8 @@ export interface AppDeps {
   fetch?: FetchLike;
   /** Email transport; tests pass a fake so nothing is really sent. */
   mail?: TransportFactory;
+  /** Wait between onboarding retries; tests pass a no-op. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 type Env = { Variables: { user: User | null; theme: Theme } };
@@ -263,10 +266,12 @@ export function createApp(deps: AppDeps): Hono<Env> {
       return `${isHttps(c) ? 'https' : u.protocol.replace(':', '')}://${host}`;
     },
     ...(deps.mail ? { mail: deps.mail } : {}),
+    ...(deps.sleep ? { sleep: deps.sleep } : {}),
   };
   registerToolRoutes(app, toolCtx);
   registerWatcherRoutes(app, toolCtx);
   registerReportingRoutes(app, toolCtx);
+  registerOnboardingRoutes(app, toolCtx);
 
   app.notFound((c) => render(c, 'Page not found', <NotFoundPage />, { status: 404, narrow: true }));
 

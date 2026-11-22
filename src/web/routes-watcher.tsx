@@ -21,6 +21,7 @@ import {
 } from '../watcher/rules-config.js';
 import { runWatcher } from '../watcher/run.js';
 import { approveAndSend, skipReport } from '../reporting/run.js';
+import { cancelOnboarding, confirmDuplicate } from '../onboarding/run.js';
 import type { TransportFactory } from '../outputs/email.js';
 import { getMainAgency, MAIN_AGENCY_ID } from './agency.js';
 import type { User } from './auth.js';
@@ -174,6 +175,14 @@ export function registerWatcherRoutes(app: Hono<Env>, ctx: WatcherRouteContext):
         ? await approveAndSend(rdeps, action.reportId, action.user)
         : await skipReport(rdeps, action.reportId, action.user);
       text = out.message;
+    } else if (action.kind === 'onboarding_continue' || action.kind === 'onboarding_cancel') {
+      const odeps = { db, vault: vault(), fetch: ctx.fetch, now, ...(ctx.mail ? { mail: ctx.mail } : {}) };
+      const o = action.kind === 'onboarding_continue'
+        ? await confirmDuplicate(odeps, action.onboardingId)
+        : await cancelOnboarding(odeps, action.onboardingId);
+      text = !o ? 'This onboarding no longer exists.'
+        : o.status === 'cancelled' ? `Onboarding for ${o.payload.clientName} cancelled. Nothing was created.`
+          : `Onboarding for ${o.payload.clientName}: ${o.status === 'done' ? 'done' : 'needs attention, open it in the app'}.`;
     } else {
       const r = action.kind === 'ack' ? await acknowledge(store, action.alertId) : await snooze(store, action.alertId, action.days);
       if (r.ok) await recordActor(action.alertId, action.user);

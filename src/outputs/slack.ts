@@ -5,7 +5,7 @@ import { fail, type FetchLike, type TestResult } from '../connections/types.js';
 
 export const SLACK_API = 'https://slack.com/api';
 export const SLACK_APP_NAME = 'Agency automations';
-export const SLACK_BOT_SCOPES = ['chat:write', 'channels:join', 'channels:manage', 'channels:read', 'groups:read', 'users:read', 'users:read.email'];
+export const SLACK_BOT_SCOPES = ['chat:write', 'channels:join', 'channels:manage', 'channels:read', 'groups:read', 'users:read', 'users:read.email', 'pins:write'];
 export const TEST_MESSAGE = 'Test message from your agency automations.';
 
 export interface SlackChannel {
@@ -152,7 +152,9 @@ export type SlackAction =
   | { kind: 'ack'; alertId: string; user: string; responseUrl?: string }
   | { kind: 'snooze'; days: number; alertId: string; user: string; responseUrl?: string }
   | { kind: 'report_approve'; reportId: string; user: string; responseUrl?: string }
-  | { kind: 'report_skip'; reportId: string; user: string; responseUrl?: string };
+  | { kind: 'report_skip'; reportId: string; user: string; responseUrl?: string }
+  | { kind: 'onboarding_continue'; onboardingId: string; user: string; responseUrl?: string }
+  | { kind: 'onboarding_cancel'; onboardingId: string; user: string; responseUrl?: string };
 
 /** Reads the first button action from a block_actions payload. */
 export function parseSlackAction(payloadJson: string): SlackAction | null {
@@ -170,8 +172,64 @@ export function parseSlackAction(payloadJson: string): SlackAction | null {
     const base = { reportId: rep[2]!, user, ...(p.response_url ? { responseUrl: p.response_url } : {}) };
     return rep[1] === 'rapprove' ? { kind: 'report_approve', ...base } : { kind: 'report_skip', ...base };
   }
+  const onb = /^(onbgo|onbstop):([a-f0-9]{12})$/.exec(actionId);
+  if (onb) {
+    const base = { onboardingId: onb[2]!, user, ...(p.response_url ? { responseUrl: p.response_url } : {}) };
+    return onb[1] === 'onbgo' ? { kind: 'onboarding_continue', ...base } : { kind: 'onboarding_cancel', ...base };
+  }
   const m = /^(ack|snooze(1|3|7)):([a-f0-9]{4,64})$/.exec(actionId);
   if (!m) return null;
   const base = { alertId: m[3]!, user, ...(p.response_url ? { responseUrl: p.response_url } : {}) };
   return m[1] === 'ack' ? { kind: 'ack', ...base } : { kind: 'snooze', days: Number(m[2]), ...base };
+}
+
+// ---------- Client channels (Phase 11) ----------
+
+export interface ChannelResult {
+  id: string;
+  name: string;
+}
+
+/** Creates `base`, or `base-2`, `base-3`… when the name is taken. */
+export async function createChannel(token: string, base: string, fetchImpl: FetchLike): Promise<ChannelResult | TestResult> {
+  for (let n = 1; n <= 20; n++) {
+    const name = n === 1 ? base : `${base}-${n}`;
+    const body = await call(fetchImpl, token, 'conversations.create', { name, is_private: false });
+    if (body.ok) return { id: (body as unknown as { channel: { id: string } }).channel.id, name };
+    if (body.error === 'name_taken') continue;
+    const mapped = mapSlackError(body, name);
+    if (mapped) return mapped;
+    throw new Error(`Slack conversations.create failed: ${body.error}`);
+  }
+  throw new Error('No free channel name');
+}
+
+/** The Slack user id for an email address, or null when nobody in the workspace has it. */
+export async function userIdByEmail(token: string, email: string, fetchImpl: FetchLike): Promise<string | null | TestResult> {
+  const body = await call(fetchImpl, token, `users.lookupByEmail?email=${encodeURIComponent(email)}`);
+  if (body.ok) return (body as unknown as { user: { id: string } }).user.id;
+  if (body.error === 'users_not_found') return null;
+  const mapped = mapSlackError(body);
+  if (mapped) return mapped;
+  throw new Error(`Slack users.lookupByEmail failed: ${body.error}`);
+}
+
+export async function inviteToChannel(token: string, channelId: string, userIds: string[], fetchImpl: FetchLike): Promise<TestResult> {
+  if (userIds.length === 0) return { ok: true, summary: 'Nobody to invite.' };
+  const body = await call(fetchImpl, token, 'conversations.invite', { channel: channelId, users: userIds.join(',') });
+  if (body.ok || body.error === 'already_in_channel') return { ok: true, summary: 'Invited.' };
+  const mapped = mapSlackError(body);
+  if (mapped) return mapped;
+  throw new Error(`Slack conversations.invite failed: ${body.error}`);
+}
+
+/** Posts a message and pins it. Pinning is best effort (older app installs lack pins:write). */
+export async function postAndPin(token: string, channelId: string, text: string, fetchImpl: FetchLike): Promise<TestResult> {
+  const posted = await call(fetchImpl, token, 'chat.postMessage', { channel: channelId, text });
+  const mapped = mapSlackError(posted);
+  if (mapped) return mapped;
+  if (!posted.ok) throw new Error(`Slack chat.postMessage failed: ${posted.error}`);
+  const ts = (posted as unknown as { ts?: string }).ts;
+  if (ts) await call(fetchImpl, token, 'pins.add', { channel: channelId, timestamp: ts }).catch(() => null);
+  return { ok: true, summary: 'Posted.' };
 }

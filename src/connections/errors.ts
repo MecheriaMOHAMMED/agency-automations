@@ -112,6 +112,22 @@ export const ERRORS = {
     message: "The app can't read GA4 property {property}.",
     fix: 'In Google Analytics, open Admin, then Property access management. Add the email shown here as Viewer (step 5), and check the Property ID.',
   },
+  drive_not_shared_drive: {
+    message: "This link isn't a Shared drive. The app needs one to create files.",
+    fix: 'Use a Shared drive (Google Workspace). In Drive, open Shared drives, then New, then share it (step 6).',
+  },
+  drive_no_access: {
+    message: "The app can't add files to this Shared drive.",
+    fix: 'In the Shared drive, open Manage members and add the email shown here as Content manager (step 6).',
+  },
+  clickup_invalid_token: {
+    message: "ClickUp didn't accept this token.",
+    fix: 'Generate a new token in ClickUp: your avatar, then Settings, then Apps, then API Token (step 1). It starts with pk_.',
+  },
+  clickup_no_space: {
+    message: "The token can't see the chosen Space.",
+    fix: 'Pick another Space, or ask a ClickUp admin to add you to it.',
+  },
   unknown: {
     message: 'Something went wrong while {action}. Nothing was changed.',
     fix: `Try again in a minute. If it happens again, contact TheDarkHorse at ${CONTACT_EMAIL}.`,

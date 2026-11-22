@@ -9,11 +9,11 @@ import { CONTACT_EMAIL } from './contact.js';
 
 export const KIND_LABELS: Record<ConnectionKind, string> = {
   meta_ads: 'Meta Ads', google_ads_script: 'Google Ads', csv: 'CSV upload', slack: 'Slack',
-  smtp: 'Email', ai: 'AI provider', google: 'Google (Analytics)',
+  smtp: 'Email', ai: 'AI provider', google: 'Google (Analytics)', drive: 'Google Drive', clickup: 'ClickUp',
 };
 const STEP_PATH: Record<ConnectionKind, string> = {
   meta_ads: '/setup/meta', google_ads_script: '/setup/google-ads', csv: '/setup/csv', slack: '/setup/slack',
-  smtp: '/setup/email', ai: '/setup/ai', google: '/setup/google',
+  smtp: '/setup/email', ai: '/setup/ai', google: '/setup/google', drive: '/setup/drive', clickup: '/setup/clickup',
 };
 /** Kinds without a live test (the last import is the status). */
 const NO_TEST: ConnectionKind[] = ['csv'];
@@ -59,6 +59,8 @@ export interface SetupOverviewProps {
   smtp: ConnectionRecord | null;
   ai: ConnectionRecord | null;
   google: ConnectionRecord | null;
+  drive: ConnectionRecord | null;
+  clickup: ConnectionRecord | null;
   activeReports: number;
   sampleLoaded: boolean;
   watchedClients: number;
@@ -123,9 +125,33 @@ export const SetupOverview = (props: SetupOverviewProps) => {
           </li>
         </ol>
       </section>
-      <section class="card stack" aria-label="Onboarding">
-        <h2>Onboarding</h2>
-        <p class="muted">Sets up the folder, task list, channel and welcome email for a new client. Coming soon.</p>
+      <section class="card stack" aria-labelledby="onboarding-h">
+        <div class="row-between">
+          <h2 id="onboarding-h">Onboarding</h2>
+          <span class="status"><span class={[props.drive, props.clickup, props.slack, props.smtp].some((r) => r?.status === 'ok') ? 'dot on' : 'dot'} aria-hidden="true" />{[props.drive, props.clickup, props.slack, props.smtp].some((r) => r?.status === 'ok') ? 'Ready' : 'Not set up yet'}</span>
+        </div>
+        <p class="muted">One form sets up a new client's folder, task list, Slack channel and welcome email. Each part works on its own: connect the ones you use. About 10 minutes.</p>
+        <ol class="steps">
+          <li>
+            <div class="row-between"><a href="/setup/drive">Connect Google Drive</a><Status record={props.drive} /></div>
+            <span class="muted">Needs the Google key and a Shared drive.</span>
+          </li>
+          <li>
+            <div class="row-between"><a href="/setup/clickup">Connect ClickUp</a><Status record={props.clickup} /></div>
+          </li>
+          <li>
+            <div class="row-between"><a href="/setup/slack">Slack</a><Status record={props.slack} /></div>
+            <span class="muted">The same connection as the watcher. Used for client channels.</span>
+          </li>
+          <li>
+            <div class="row-between"><a href="/setup/email">Email</a><Status record={props.smtp} /></div>
+            <span class="muted">The same connection as reports. Sends the welcome email.</span>
+          </li>
+          <li>
+            <div class="row-between"><a href="/onboarding/templates">Check the templates</a></div>
+            <span class="muted">Folders, tasks and the access checklist per service. Sensible defaults are filled in.</span>
+          </li>
+        </ol>
       </section>
       <section class="card stack" aria-labelledby="sample-h">
         <h2 id="sample-h">Try with sample data</h2>

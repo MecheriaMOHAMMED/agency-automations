@@ -117,5 +117,6 @@ pre.script { white-space: pre; overflow: auto; max-height: 320px; margin: 0; }
   table.clients td { display: block; border: 0; padding: 4px 0; }
 }
 h1, h2, p, td, li { overflow-wrap: anywhere; }
+td.nowrap { overflow-wrap: normal; white-space: nowrap; }
 @media (max-width: 640px) { main { padding-top: 24px; } .theme { margin-left: 0; } }
 `;

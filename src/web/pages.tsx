@@ -125,12 +125,12 @@ export const LoginPage = (props: { error?: string | null; email?: string }) => (
   </div>
 );
 
-export const HomePage = (props: { user: User; agency: AgencySettings; readiness: { watcher: boolean; reporting: boolean } }) => {
+export const HomePage = (props: { user: User; agency: AgencySettings; readiness: { watcher: boolean; reporting: boolean; onboarding: boolean } }) => {
   const owner = props.user.role === 'owner';
   const tools = [
     { name: 'Morning watcher', text: 'Flags ad sets that break your rules, in one digest each morning.', ready: props.readiness.watcher, href: '/watcher' },
     { name: 'Client reporting', text: 'Drafts weekly or monthly reports for you to approve and send.', ready: props.readiness.reporting, href: '/reporting' },
-    { name: 'Onboarding', text: 'Sets up the folder, task list, channel and welcome email for a new client.', ready: false, soon: true },
+    { name: 'Onboarding', text: 'Sets up the folder, task list, channel and welcome email for a new client.', ready: props.readiness.onboarding, href: '/onboarding' },
   ];
   return (
     <div class="stack">
@@ -143,8 +143,8 @@ export const HomePage = (props: { user: User; agency: AgencySettings; readiness:
           <div class="card stack">
             <span class="label">{t.name}</span>
             <p>{t.text}</p>
-            <span class="status"><span class={t.ready ? 'dot on' : 'dot'} aria-hidden="true" />{t.ready ? 'Ready' : t.soon ? 'Coming soon' : 'Not set up yet'}</span>
-            {t.ready && t.href ? <a href={t.href}>Open</a> : !t.soon && owner ? <a href="/setup">Set up</a> : null}
+            <span class="status"><span class={t.ready ? 'dot on' : 'dot'} aria-hidden="true" />{t.ready ? 'Ready' : 'Not set up yet'}</span>
+            {t.ready ? <a href={t.href}>Open</a> : owner ? <a href="/setup">Set up</a> : null}
           </div>
         ))}
       </section>

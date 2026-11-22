@@ -10,6 +10,7 @@ import { createPostgresStore } from '../store/postgres.js';
 import type { Db } from '../store/db.js';
 import { getMainAgency } from './agency.js';
 import { retestReportingConnection } from '../reporting/connections.js';
+import { retestOnboardingConnection } from '../onboarding/connections.js';
 import { listActiveConfigs } from '../reporting/run.js';
 import type { TransportFactory } from '../outputs/email.js';
 import { googleAdsStatus } from '../connectors/google-ads.js';
@@ -59,6 +60,8 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
     smtp: await getConnection(db, 'smtp'),
     ai: await getConnection(db, 'ai'),
     google: await getConnection(db, 'google'),
+    drive: await getConnection(db, 'drive'),
+    clickup: await getConnection(db, 'clickup'),
   });
 
   // ---------- Setup overview ----------
@@ -66,7 +69,7 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
     const blocked = await requireOwner(c);
     if (blocked) return blocked;
     const r = await records();
-    return render(c, 'Setup', <SetupOverview meta={r.meta_ads} gads={r.google_ads_script} csv={r.csv} slack={r.slack} smtp={r.smtp} ai={r.ai} google={r.google}
+    return render(c, 'Setup', <SetupOverview meta={r.meta_ads} gads={r.google_ads_script} csv={r.csv} slack={r.slack} smtp={r.smtp} ai={r.ai} google={r.google} drive={r.drive} clickup={r.clickup}
       activeReports={(await listActiveConfigs(db)).length} sampleLoaded={await hasSample(store)} watchedClients={(await listLiveClients(db, { watchedOnly: true })).length} />, { current: '/setup' });
   });
 
@@ -203,6 +206,8 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
         result = { ...result, summary: channel ? `${result.summary} Digest channel: #${channel}.` : `${result.summary} Pick a channel to finish.` };
       }
       await recordTest(db, 'slack', result, now());
+    } else if (kind === 'drive' || kind === 'clickup') {
+      result = await retestOnboardingConnection({ db, vault: vault(), fetch: ctx.fetch, now }, kind);
     } else if (kind === 'smtp' || kind === 'ai' || kind === 'google') {
       result = await retestReportingConnection({ db, vault: vault(), fetch: ctx.fetch, now, ...(ctx.mail ? { mail: ctx.mail } : {}) }, kind);
     } else if (kind === 'google_ads_script') {
@@ -252,12 +257,13 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
 }
 
 /** Whether each tool has what it needs (for the home page). */
-export async function toolReadiness(db: Db): Promise<{ watcher: boolean; reporting: boolean }> {
+export async function toolReadiness(db: Db): Promise<{ watcher: boolean; reporting: boolean; onboarding: boolean }> {
   const all = await listConnections(db);
   const source = all.some((r) => ['meta_ads', 'google_ads_script', 'csv'].includes(r.kind) && r.status === 'ok');
   const email = all.some((r) => r.kind === 'smtp' && r.status === 'ok');
   return {
     watcher: source && (await listLiveClients(db, { watchedOnly: true })).length > 0,
     reporting: email && (await listActiveConfigs(db)).length > 0,
+    onboarding: all.some((r) => ['drive', 'clickup', 'slack', 'smtp'].includes(r.kind) && r.status === 'ok'),
   };
 }

@@ -108,7 +108,7 @@ Steps:
 
 ## 6. Slack (about 3 minutes)
 
-Generated for the user: a **Create Slack app** link. The manifest is pre-filled with the name `Agency automations`, the bot scopes (`chat:write`, `channels:join`, `channels:manage`, `channels:read`, `groups:read`, `users:read`, `users:read.email`) and this instance's interactivity URL.
+Generated for the user: a **Create Slack app** link. The manifest is pre-filled with the name `Agency automations`, the bot scopes (`chat:write`, `channels:join`, `channels:manage`, `channels:read`, `groups:read`, `users:read`, `users:read.email`, `pins:write`) and this instance's interactivity URL.
 
 Steps:
 1. Click **Create Slack app**, pick your workspace, then click **Next → Create**.
