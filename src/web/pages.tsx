@@ -143,8 +143,10 @@ export const HomePage = (props: { user: User; agency: AgencySettings; readiness:
           <div class="card stack">
             <span class="label">{t.name}</span>
             <p>{t.text}</p>
-            <span class="status"><span class={t.ready ? 'dot on' : 'dot'} aria-hidden="true" />{t.ready ? 'Ready' : 'Not set up yet'}</span>
-            {t.ready ? <a href={t.href}>Open</a> : owner ? <a href="/setup">Set up</a> : null}
+            <div class="row-between">
+              <span class="status"><span class={t.ready ? 'dot on' : 'dot'} aria-hidden="true" />{t.ready ? 'Ready' : 'Not set up yet'}</span>
+              {t.ready ? <a href={t.href}>Open</a> : owner ? <a href="/setup">Set up</a> : null}
+            </div>
           </div>
         ))}
       </section>

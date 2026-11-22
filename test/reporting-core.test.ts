@@ -117,6 +117,15 @@ describe('spec 01 test 4: the number check', () => {
     expect(validateSummary(`Spend rose ${Math.round(pct) + 1}%.`, f).ok).toBe(false);
   });
 
+  it('checks the unit: a money figure must be money and a percentage must be a percentage', () => {
+    // A conversions count or a change percentage written as dollars is wrong, even if the digits match.
+    expect(validateSummary(`CPA came in at $${conv}.`, f)).toEqual({ ok: false, unverified: [`$${conv}`] });
+    expect(validateSummary(`CPA came in at $${Math.trunc(Math.abs(pct))}.`, f).ok).toBe(false);
+    expect(validateSummary(`Conversions up ${conv}%.`, f).ok).toBe(false);
+    // A bare number may be either.
+    expect(validateSummary(`Spend rose ${Math.round(pct)} percent to ${Math.round(spend)}.`, f).ok).toBe(true);
+  });
+
   it('ignores numbers that are part of names', () => {
     expect(validateSummary('Retargeting – 14d and Q2 Promo and ad set nw-3 did well.', f).ok).toBe(true);
     const named = { ...f, top_movers: [{ entity: 'Lookalike 1%', source: 'meta_ads', metric: 'conversions' as const, current: 10, previous: 20, change_pct: -50 }] };

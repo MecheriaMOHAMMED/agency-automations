@@ -25,7 +25,7 @@ import { cancelOnboarding, confirmDuplicate } from '../onboarding/run.js';
 import type { TransportFactory } from '../outputs/email.js';
 import { getMainAgency, MAIN_AGENCY_ID } from './agency.js';
 import type { User } from './auth.js';
-import { DigestView } from './digest-view.js';
+import { DigestView, type AlertState } from './digest-view.js';
 import { hasSample } from './sample.js';
 import { createVault } from './vault.js';
 import {
@@ -75,6 +75,14 @@ export function registerWatcherRoutes(app: Hono<Env>, ctx: WatcherRouteContext):
   };
 
   // ---------- Watcher digest, run now, history ----------
+  /** Each alert's state now, for the alerts in one run. */
+  const alertStates = async (runId: string): Promise<Record<string, AlertState>> => {
+    const rows = await db.query<{ id: string; status: AlertState['status']; snoozed_until: string | null }>(
+      'SELECT a.id, a.status, a.snoozed_until FROM alerts a JOIN run_items i ON i.alert_id = a.id WHERE i.run_id = $1',
+      [runId],
+    );
+    return Object.fromEntries(rows.map((r) => [r.id, { status: r.status, snoozedUntil: r.snoozed_until }]));
+  };
   app.get('/watcher', async (c) => {
     const user = c.get('user');
     if (!user) return c.redirect('/login', 303);
@@ -85,7 +93,7 @@ export function registerWatcherRoutes(app: Hono<Env>, ctx: WatcherRouteContext):
       <div class="stack">
         <WatcherHeader isOwner={isOwner} />
         <p class="muted">Check for {run.checkDate}.</p>
-        <DigestView digest={await digestForRun(store, run, false)} actions />
+        <DigestView digest={await digestForRun(store, run, false)} actions states={await alertStates(run.id)} />
         {sample ? <p><a href="/watcher/sample">View the sample digest</a></p> : null}
       </div>
     ) : (

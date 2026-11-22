@@ -13,10 +13,20 @@ export interface Validation {
 // thousands separators, decimals, optional percent.
 const NUMBER = /(?:[+\-−]\s?)?(?:[$€£₹]|CA\$|A\$|NZ\$)?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?%?|(?:[+\-−]\s?)?(?:[$€£₹]|CA\$|A\$|NZ\$)?\s?\d+(?:\.\d+)?%?/g;
 
+/** What a figure measures, as far as its writing shows: "$45" is money, "45%" a percentage, "45" either. */
+export type Unit = 'money' | 'pct' | 'plain';
+
 interface Found {
   raw: string;
   value: number;
   decimals: number;
+  unit: Unit;
+}
+
+/** A number the facts allow, with its unit. */
+export interface Allowed {
+  value: number;
+  unit: Unit;
 }
 
 export function extractNumbers(text: string): Found[] {
@@ -31,33 +41,44 @@ export function extractNumbers(text: string): Found[] {
     const digits = raw.replace(/[+\-−\s$€£₹%A-Z,]/g, '');
     if (digits === '' || digits === '.') continue;
     const decimals = digits.includes('.') ? digits.split('.')[1]!.length : 0;
-    out.push({ raw, value: Number(digits), decimals });
+    const unit: Unit = /[$€£₹]/.test(raw) ? 'money' : raw.endsWith('%') ? 'pct' : 'plain';
+    out.push({ raw, value: Number(digits), decimals, unit });
   }
   return out;
 }
 
-/** Every number the facts allow: values, their absolute values, and the parts of the period dates. */
-export function allowedNumbers(facts: Facts): number[] {
-  const out: number[] = [];
-  const walk = (v: unknown): void => {
-    if (typeof v === 'number' && Number.isFinite(v)) out.push(Math.abs(v));
-    else if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+const MONEY_KEYS = new Set(['spend', 'cpa']);
+const PCT_KEYS = new Set(['ctr', 'conversion_rate', 'change_pct']);
+
+/** Every number the facts allow, with its unit: values (as absolute values), the period date parts and length. */
+export function allowedNumbers(facts: Facts): Allowed[] {
+  const out: Allowed[] = [];
+  const walk = (v: unknown, unit: Unit): void => {
+    if (typeof v === 'number' && Number.isFinite(v)) out.push({ value: Math.abs(v), unit });
+    else if (Array.isArray(v)) v.forEach((x) => walk(x, unit));
+    else if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) walk(x, PCT_KEYS.has(k) ? 'pct' : MONEY_KEYS.has(k) ? 'money' : unit);
+    }
   };
-  walk(facts.totals);
-  walk(facts.by_source);
-  walk(facts.top_movers);
+  walk(facts.totals, 'plain');
+  walk(facts.by_source, 'plain');
+  walk(facts.top_movers, 'plain');
   for (const d of [facts.period.start, facts.period.end, facts.previous.start, facts.previous.end]) {
     const [y, m, day] = d.split('-').map(Number);
-    out.push(y!, m!, day!);
+    out.push({ value: y!, unit: 'plain' }, { value: m!, unit: 'plain' }, { value: day!, unit: 'plain' });
   }
   // The period length ("over 7 days").
-  out.push(diffDays(facts.period.start, facts.period.end) + 1);
+  out.push({ value: diffDays(facts.period.start, facts.period.end) + 1, unit: 'plain' });
   return out;
 }
 
-/** A figure matches when it equals a fact rounded or truncated to the precision it was written with. */
-export function matches(found: Found, value: number): boolean {
+/**
+ * A figure matches when it equals a fact rounded or truncated to the precision it was written with,
+ * and its unit fits: "$45" must be money and "45%" a percentage. A bare number can be either.
+ */
+export function matches(found: Found, allowed: Allowed): boolean {
+  if (found.unit !== 'plain' && found.unit !== allowed.unit) return false;
+  const value = allowed.value;
   const scale = 10 ** found.decimals;
   const rounded = Math.round(value * scale) / scale;
   const truncated = Math.trunc(value * scale) / scale;
