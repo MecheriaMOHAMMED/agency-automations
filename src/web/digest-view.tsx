@@ -43,6 +43,7 @@ const StateLine = (props: { state: AlertState }) => (
 
 const Item = (props: { item: DigestItem; actions?: boolean; state?: AlertState }) => (
   <li class="alert-row">
+    <div>
     <div class="alert-meta">
       <span class="label">{props.item.category}</span>
       <span class={props.item.severity === 'high' ? 'sev high' : 'sev'}>{props.item.severity === 'high' ? 'High' : 'Medium'}</span>
@@ -50,9 +51,18 @@ const Item = (props: { item: DigestItem; actions?: boolean; state?: AlertState }
     </div>
     <p class="alert-subject">{props.item.subject}</p>
     <p class="muted alert-headline"><Figures text={props.item.headline} /></p>
+    </div>
     {props.actions && props.state && props.state.status !== 'open' ? <StateLine state={props.state} />
       : props.actions ? <Actions id={props.item.alertId} /> : null}
   </li>
+);
+
+const Stat = (props: { label: string; value: number; note?: string; keyStat?: boolean }) => (
+  <div class={props.keyStat ? 'stat key' : 'stat'}>
+    <div class="stat-label">{props.label}</div>
+    <div class="stat-value">{props.value}</div>
+    {props.note ? <div class="stat-note">{props.note}</div> : null}
+  </div>
 );
 
 export const DigestView = (props: { digest: Digest; actions?: boolean; states?: Readonly<Record<string, AlertState>> }) => {
@@ -83,13 +93,24 @@ export const DigestView = (props: { digest: Digest; actions?: boolean; states?: 
         </div>
       ) : null}
       <p class="summary"><Figures text={`Morning check · ${summaryLine(d)}`} /></p>
+      <div class="stats">
+        <Stat label="Accounts checked" value={d.accounts} />
+        <Stat label="Alerts" value={d.alertCount} note={`across ${d.groups.length} account${d.groups.length === 1 ? '' : 's'}`} keyStat />
+        <Stat label="All clear" value={d.clearCount} note="nothing to do" />
+        {d.failed.length > 0
+          ? <Stat label="Not checked" value={d.failed.length} note="see the notice above" />
+          : <Stat label="Repeats hidden" value={d.suppressedCount} note="acknowledged or snoozed" />}
+      </div>
       {d.groups.map((g) => (
-        <section class="card" aria-label={g.clientName}>
-          <h2>{g.clientName}</h2>
+        <section class="card client-card" aria-label={g.clientName}>
+          <div class="client-head">
+            <h2>{g.clientName}</h2>
+            <span class="pill">{g.items.length} alert{g.items.length === 1 ? '' : 's'}</span>
+          </div>
           <ul class="alerts">{g.items.map((i) => <Item item={i} actions={props.actions} state={props.states?.[i.alertId]} />)}</ul>
         </section>
       ))}
-      <div class="muted">{footerLines(d).map((l) => <p><Figures text={l} /></p>)}</div>
+      <div class="muted digest-foot">{footerLines(d).map((l) => <p><Figures text={l} /></p>)}</div>
       {d.sample ? <p class="sample-tag">{SAMPLE_LABEL}</p> : null}
     </div>
   );

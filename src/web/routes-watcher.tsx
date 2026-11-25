@@ -92,7 +92,7 @@ export function registerWatcherRoutes(app: Hono<Env>, ctx: WatcherRouteContext):
     const body = run && run.status !== 'running' ? (
       <div class="stack">
         <WatcherHeader isOwner={isOwner} />
-        <p class="muted">Check for {run.checkDate}.</p>
+        <p><span class="pill">Check for {run.checkDate}</span></p>
         <DigestView digest={await digestForRun(store, run, false)} actions states={await alertStates(run.id)} />
         {sample ? <p><a href="/watcher/sample">View the sample digest</a></p> : null}
       </div>

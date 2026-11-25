@@ -3,6 +3,7 @@ import type { AgencySettings } from './agency.js';
 import type { User } from './auth.js';
 import { MIN_PASSWORD_LENGTH } from './auth.js';
 import { CONTACT_EMAIL } from './contact.js';
+import { Icon } from './icons.js';
 import { FormError } from './layout.js';
 
 export type BootProblem = 'secret_missing' | 'secret_changed' | 'db_unreachable';
@@ -128,9 +129,9 @@ export const LoginPage = (props: { error?: string | null; email?: string }) => (
 export const HomePage = (props: { user: User; agency: AgencySettings; readiness: { watcher: boolean; reporting: boolean; onboarding: boolean } }) => {
   const owner = props.user.role === 'owner';
   const tools = [
-    { name: 'Morning watcher', text: 'Flags ad sets that break your rules, in one digest each morning.', ready: props.readiness.watcher, href: '/watcher' },
-    { name: 'Client reporting', text: 'Drafts weekly or monthly reports for you to approve and send.', ready: props.readiness.reporting, href: '/reporting' },
-    { name: 'Onboarding', text: 'Sets up the folder, task list, channel and welcome email for a new client.', ready: props.readiness.onboarding, href: '/onboarding' },
+    { icon: 'radar' as const, name: 'Morning watcher', text: 'Flags ad sets that break your rules, in one digest each morning.', ready: props.readiness.watcher, href: '/watcher' },
+    { icon: 'report' as const, name: 'Client reporting', text: 'Drafts weekly or monthly reports for you to approve and send.', ready: props.readiness.reporting, href: '/reporting' },
+    { icon: 'user-plus' as const, name: 'Onboarding', text: 'Sets up the folder, task list, channel and welcome email for a new client.', ready: props.readiness.onboarding, href: '/onboarding' },
   ];
   return (
     <div class="stack">
@@ -140,12 +141,13 @@ export const HomePage = (props: { user: User; agency: AgencySettings; readiness:
       </div>
       <section class="grid" aria-label="Tools">
         {tools.map((t) => (
-          <div class="card stack">
-            <span class="label">{t.name}</span>
+          <div class="card tool">
+            <span class="tool-icon"><Icon name={t.icon} /></span>
+            <h2>{t.name}</h2>
             <p>{t.text}</p>
             <div class="row-between">
               <span class="status"><span class={t.ready ? 'dot on' : 'dot'} aria-hidden="true" />{t.ready ? 'Ready' : 'Not set up yet'}</span>
-              {t.ready ? <a href={t.href}>Open</a> : owner ? <a href="/setup">Set up</a> : null}
+              {t.ready ? <a class="open" href={t.href}>Open →</a> : owner ? <a class="open" href="/setup">Set up →</a> : null}
             </div>
           </div>
         ))}
