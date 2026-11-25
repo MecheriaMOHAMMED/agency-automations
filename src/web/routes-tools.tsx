@@ -18,6 +18,7 @@ import { localTime } from '../domain/localtime.js';
 import { listLiveClients } from '../store/live.js';
 import type { User } from './auth.js';
 import { DigestView } from './digest-view.js';
+import { loadSparks } from './sparks.js';
 import { hasSample, loadSample, removeSample, SAMPLE_AGENCY_ID } from './sample.js';
 import { ConnectionsPage, MetaStepPage, SetupOverview, SlackStepPage } from './setup-pages.js';
 import { createVault } from './vault.js';
@@ -250,7 +251,7 @@ export function registerToolRoutes(app: Hono<Env>, ctx: ToolRouteContext): void 
           {isOwner ? <form method="post" action="/sample/remove"><button class="btn" type="submit">Remove sample data</button></form> : null}
         </div>
         <p class="muted">Harbor &amp; Pine Media is a fictional agency. Check for {run.checkDate}. Sample data.</p>
-        <DigestView digest={await digestForRun(store, run, true)} />
+        <DigestView digest={await digestForRun(store, run, true)} sparks={await loadSparks(store, run, (await getMainAgency(db))?.currency ?? 'USD')} />
       </div>,
       { current: '/watcher' });
   });

@@ -17,6 +17,7 @@ import { registerReportingRoutes } from './routes-reporting.js';
 import { registerOnboardingRoutes } from './routes-onboarding.js';
 import type { TransportFactory } from '../outputs/email.js';
 import { ensureDefaultRules } from '../watcher/rules-config.js';
+import { fontBytes } from './fonts.js';
 import {
   AgencySetupPage, HomePage, InvitePage, LoginPage, NotFoundPage, OwnerSetupPage, ProblemPage, TeamPage,
   type BootProblem,
@@ -70,6 +71,13 @@ export function createApp(deps: AppDeps): Hono<Env> {
       httpOnly: true, sameSite: 'Lax', path: '/', secure: isHttps(c), maxAge: SESSION_DAYS * 86_400,
     });
   };
+
+  // The bundled typefaces. Public and cached for a year: the file names change if the fonts do.
+  app.get('/fonts/:name', (c) => {
+    const bytes = fontBytes(c.req.param('name'));
+    if (!bytes) return c.notFound();
+    return c.body(bytes as Uint8Array<ArrayBuffer>, 200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=31536000, immutable' });
+  });
 
   // Health is always reachable so the platform keeps the app up and the user can see the fix page.
   app.get('/health', async (c) => {

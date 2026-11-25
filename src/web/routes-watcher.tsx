@@ -26,6 +26,7 @@ import type { TransportFactory } from '../outputs/email.js';
 import { getMainAgency, MAIN_AGENCY_ID } from './agency.js';
 import type { User } from './auth.js';
 import { DigestView, type AlertState } from './digest-view.js';
+import { loadSparks } from './sparks.js';
 import { hasSample } from './sample.js';
 import { createVault } from './vault.js';
 import {
@@ -91,9 +92,9 @@ export function registerWatcherRoutes(app: Hono<Env>, ctx: WatcherRouteContext):
     const sample = await hasSample(store);
     const body = run && run.status !== 'running' ? (
       <div class="stack">
+        <div class="strip"><span>Morning check</span><span>Check for {run.checkDate} · ran {run.finishedAt.slice(11, 16)} UTC</span></div>
         <WatcherHeader isOwner={isOwner} />
-        <p><span class="pill">Check for {run.checkDate}</span></p>
-        <DigestView digest={await digestForRun(store, run, false)} actions states={await alertStates(run.id)} />
+        <DigestView digest={await digestForRun(store, run, false)} actions states={await alertStates(run.id)} sparks={await loadSparks(store, run, await currency())} />
         {sample ? <p><a href="/watcher/sample">View the sample digest</a></p> : null}
       </div>
     ) : (
@@ -136,9 +137,9 @@ export function registerWatcherRoutes(app: Hono<Env>, ctx: WatcherRouteContext):
     if (!run || run.agencyId !== MAIN_AGENCY_ID) return c.notFound();
     return render(c, `Check for ${run.checkDate}`,
       <div class="stack">
-        <p class="muted"><a href="/watcher/history">History</a> · {run.checkDate}</p>
+        <div class="strip"><span><a href="/watcher/history">History</a></span><span>Check for {run.checkDate}</span></div>
         <h1>Check for {run.checkDate}</h1>
-        <DigestView digest={await digestForRun(store, run, false)} />
+        <DigestView digest={await digestForRun(store, run, false)} sparks={await loadSparks(store, run, await currency())} />
       </div>, { current: '/watcher' });
   });
 

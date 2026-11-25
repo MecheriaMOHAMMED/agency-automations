@@ -3,7 +3,6 @@
 import type { Child } from 'hono/jsx';
 import type { Theme, User } from './auth.js';
 import { BUILT_BY, CONTACT_EMAIL, contactHref } from './contact.js';
-import { Icon, type IconName } from './icons.js';
 import { CSS } from './styles.js';
 
 export const APP_NAME = 'Agency automations';
@@ -17,25 +16,25 @@ export interface LayoutProps {
   children?: Child;
 }
 
-interface NavItem { href: string; label: string; icon: IconName; ownerOnly?: boolean }
+interface NavItem { href: string; label: string; ownerOnly?: boolean }
 
 const NAV_GROUPS: { head: string; items: NavItem[] }[] = [
   {
-    head: 'Tools',
+    head: '01 Tools',
     items: [
-      { href: '/', label: 'Home', icon: 'home' },
-      { href: '/watcher', label: 'Watcher', icon: 'radar' },
-      { href: '/reporting', label: 'Reports', icon: 'report' },
-      { href: '/onboarding', label: 'Onboarding', icon: 'user-plus' },
+      { href: '/', label: 'Home' },
+      { href: '/watcher', label: 'Watcher' },
+      { href: '/reporting', label: 'Reports' },
+      { href: '/onboarding', label: 'Onboarding' },
     ],
   },
   {
-    head: 'Workspace',
+    head: '02 Workspace',
     items: [
-      { href: '/clients', label: 'Clients', icon: 'users', ownerOnly: true },
-      { href: '/setup', label: 'Setup', icon: 'list-check', ownerOnly: true },
-      { href: '/connections', label: 'Connections', icon: 'plug', ownerOnly: true },
-      { href: '/settings', label: 'Settings', icon: 'settings', ownerOnly: true },
+      { href: '/clients', label: 'Clients', ownerOnly: true },
+      { href: '/setup', label: 'Setup', ownerOnly: true },
+      { href: '/connections', label: 'Connections', ownerOnly: true },
+      { href: '/settings', label: 'Settings', ownerOnly: true },
     ],
   },
 ];
@@ -45,8 +44,8 @@ const initials = (name: string): string =>
 
 const Brand = () => (
   <a class="brand" href="/">
-    <span class="brand-mark" aria-hidden="true">AA</span>
-    <span>{APP_NAME}</span>
+    <span class="brand-word">Agency<br />automations</span>
+    <span class="brand-sub">Watch · report · onboard</span>
   </a>
 );
 
@@ -109,7 +108,7 @@ export function Layout(props: LayoutProps) {
                     <span class="nav-head" aria-hidden="true">{g.head}</span>
                     {items.map((n) => (
                       <a href={n.href} aria-current={props.current === n.href ? 'page' : undefined}>
-                        <Icon name={n.icon} />{n.label}
+                        {n.label}
                       </a>
                     ))}
                   </>
@@ -117,7 +116,7 @@ export function Layout(props: LayoutProps) {
               })}
             </nav>
             <div class="side-foot">
-              <a href={contactHref()}><Icon name="mail" />Contact TheDarkHorse</a>
+              <a href={contactHref()}>Contact TheDarkHorse</a>
               <div class="who">
                 <span class="avatar" aria-hidden="true">{initials(user.name)}</span>
                 <div>
