@@ -1,0 +1,394 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Morning Ad Watcher</title>
+<meta name="description" content="A free, self-hosted watcher for marketing agencies. It checks every ad set against your rules each morning and posts one digest of what needs you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one dark editorial column, a ruled "instrument" product shot, then numbered process and plain-spoken trust notes. */
+:root {
+  --bg: #0E0E0C; --panel: #171714; --line: #2E2E2A; --fg: #EDEDE6; --muted: #A3A39A;
+  --amber: #F2B01E; --on-amber: #111111;
+  --paper: #ECECE8; --ink: #111111; --ink-muted: #5C5C56; --hair: #C8C8C1; --cobalt: #2448D8;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --bg: #F2F1EC; --panel: #FFFFFF; --line: #D6D4CB; --fg: #111111; --muted: #5C5A52; --amber: #B97A00; --on-amber: #FFFFFF; color-scheme: light; }
+}
+:root[data-theme="light"] { --bg: #F2F1EC; --panel: #FFFFFF; --line: #D6D4CB; --fg: #111111; --muted: #5C5A52; --amber: #B97A00; --on-amber: #FFFFFF; color-scheme: light; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 17px/1.6 var(--display); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.mono { font-family: var(--mono); }
+.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+
+/* Top bar */
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 18px; }
+.mark { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.mark-word { font-weight: 900; letter-spacing: .02em; text-transform: uppercase; font-size: 15px; line-height: 1; }
+.mark-word span { color: var(--amber); }
+.top-cta { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; border-bottom: 1.5px solid var(--amber); padding-bottom: 2px; }
+
+/* Hero */
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-block: 72px 80px; }
+.hero h1 { font-weight: 900; font-size: clamp(40px, 6vw, 76px); line-height: .95; letter-spacing: -.04em; margin-top: 18px; }
+.hero h1 em { font-style: normal; color: var(--amber); }
+.hero .lead { color: var(--muted); font-size: 19px; max-width: 34ch; margin-top: 22px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 26px; font: 700 16px/1 var(--display); text-decoration: none; border: 2px solid var(--amber); background: var(--amber); color: var(--on-amber); cursor: pointer; }
+.btn:hover { background: transparent; color: var(--amber); }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--fg); }
+.fine { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 16px; }
+
+/* Product shot: the real watcher look */
+.shot { background: var(--paper); color: var(--ink); border: 1px solid #000; padding: 18px 20px 14px; font-family: var(--display); box-shadow: 14px 14px 0 var(--amber); min-width: 0; }
+.shot .strip { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+.nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 2px solid var(--ink); }
+.num { padding: 10px 10px 10px 0; }
+.num + .num { border-left: 2px solid var(--ink); padding-left: 12px; }
+.num b { display: block; font-weight: 800; font-size: 46px; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.num.key b { color: var(--cobalt); }
+.num span { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 74px 92px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.row:last-of-type { border-bottom: 0; }
+.sev { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+.sev::before { content: ""; width: 9px; height: 9px; border: 1.5px solid currentColor; background: currentColor; }
+.sev.med { color: var(--ink-muted); font-weight: 500; }
+.sev.med::before { background: transparent; }
+.who { min-width: 0; }
+.who small { display: block; font: 600 9.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cobalt); }
+.who strong { display: block; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.val { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.val b { display: block; color: var(--cobalt); font-size: 15px; }
+.val span { font-size: 9.5px; text-transform: uppercase; color: var(--ink-muted); letter-spacing: .05em; }
+.row svg { width: 92px; height: 30px; display: block; overflow: visible; }
+.row .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.row .th { fill: none; stroke: var(--cobalt); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.row .pt { fill: var(--cobalt); }
+.demo-tag { display: inline-block; margin-top: 10px; font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; border: 1.5px dashed var(--ink); padding: 2px 8px; }
+
+/* Sections */
+section.band { border-top: 1px solid var(--line); }
+section.band > .wrap { padding-block: 80px; }
+.section-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; align-items: end; margin-bottom: 44px; }
+.section-head h2 { font-weight: 900; font-size: clamp(30px, 4vw, 46px); line-height: 1; letter-spacing: -.03em; }
+.section-head p { color: var(--muted); max-width: 52ch; }
+
+/* Rules list */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); border-top: 2px solid var(--fg); }
+.rule { padding: 22px 22px 26px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rule .kicker { color: var(--amber); }
+.rule h3 { font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+.rule p { color: var(--muted); font-size: 15.5px; }
+.rule .says { font-family: var(--mono); font-size: 13px; color: var(--fg); border-left: 2px solid var(--amber); padding-left: 10px; }
+
+/* Steps: a real sequence */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--fg); }
+.steps li { padding: 24px 24px 8px 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.steps li + li { border-left: 1px solid var(--line); padding-left: 24px; }
+.steps .n { font-weight: 900; font-size: 64px; line-height: .85; letter-spacing: -.05em; color: var(--amber); font-variant-numeric: tabular-nums; }
+.steps h3 { font-size: 21px; font-weight: 800; }
+.steps p { color: var(--muted); font-size: 15.5px; }
+.steps .time { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Trust */
+.trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.trust div { background: var(--panel); border: 1px solid var(--line); padding: 24px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.trust h3 { font-size: 19px; font-weight: 800; }
+.trust p { color: var(--muted); font-size: 15.5px; }
+
+/* Also inside */
+.more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--fg); }
+.more div { padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.more div + div { border-left: 1px solid var(--line); padding-left: 24px; }
+.more h3 { font-size: 22px; font-weight: 800; }
+.more p { color: var(--muted); }
+
+/* Offer */
+.offer { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.offer h2 { font-weight: 900; font-size: clamp(34px, 5vw, 58px); line-height: .95; letter-spacing: -.04em; }
+.offer h2 span { color: var(--amber); }
+.offer .lead { color: var(--muted); margin-top: 18px; max-width: 46ch; }
+.ladder { border-top: 2px solid var(--fg); }
+.ladder div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.ladder b { font-weight: 800; font-size: 18px; }
+.ladder span { font-family: var(--mono); font-size: 13px; color: var(--amber); text-align: right; white-space: nowrap; }
+.ladder p { grid-column: 1 / -1; color: var(--muted); font-size: 15px; }
+.contact { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 26px; }
+.addr { font-family: var(--mono); font-size: 15px; user-select: all; border-bottom: 1px dashed var(--muted); }
+.copy { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; background: transparent; color: var(--fg); border: 1.5px solid var(--line); padding: 7px 12px; cursor: pointer; }
+.copy:hover { border-color: var(--fg); }
+
+/* FAQ */
+.faq { border-top: 2px solid var(--fg); }
+.faq details { border-bottom: 1px solid var(--line); padding: 18px 0; }
+.faq summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::after { content: "+"; font-family: var(--mono); color: var(--amber); }
+.faq details[open] summary::after { content: "–"; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq p { color: var(--muted); margin-top: 10px; max-width: 70ch; }
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 28px; font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+
+@media (max-width: 900px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); padding-block: 48px 64px; gap: 44px; }
+  .section-head, .offer { grid-template-columns: minmax(0, 1fr); }
+  .steps, .trust { grid-template-columns: minmax(0, 1fr); }
+  .steps li + li { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+  .more { grid-template-columns: minmax(0, 1fr); }
+  .more div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+  .shot { box-shadow: 8px 8px 0 var(--amber); }
+}
+@media (max-width: 460px) {
+  .row { grid-template-columns: 58px minmax(0, 1fr) 64px; }
+  .row svg { display: none; }
+  .num b { font-size: 36px; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="TheDarkHorse home">
+      <span class="mark-word">The<span>Dark</span>Horse</span>
+    </a>
+    <a class="top-cta" href="#get" data-cta>Get the free app</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="kicker">Free for marketing agencies · self-hosted</p>
+        <h1>Know which ad accounts need you <em>before 9am.</em></h1>
+        <p class="lead">Every morning it checks each ad set against your rules and posts one Slack message with only what's wrong. If nothing is wrong, it says so in one line.</p>
+        <div class="ctas">
+          <a class="btn" href="#get" data-cta>Get the free app</a>
+          <a class="btn ghost" href="#catches">See what it flags</a>
+        </div>
+        <p class="fine">Runs in your own account · about $5 a month to host · no developer needed</p>
+      </div>
+
+      <figure class="shot" aria-label="The morning digest, demo data" style="margin:0">
+        <div class="strip"><span>Morning check</span><span>Check for 2026-11-25 · 07:00</span></div>
+        <div class="nums">
+          <div class="num key"><b>05</b><span>Alerts</span></div>
+          <div class="num"><b>02</b><span>Clear</span></div>
+          <div class="num"><b>07</b><span>Checked</span></div>
+        </div>
+        <div class="row">
+          <span class="sev">High</span>
+          <div class="who"><small>Overspend</small><strong>Peak Fitness · January Promo</strong></div>
+          <div class="val"><b>$340</b><span>cap $150</span></div>
+          <svg viewBox="0 0 92 30" aria-hidden="true"><path class="th" d="M2 19H90"/><path class="ln" d="M2 22L15 21L28 23L41 21L54 22L67 21L80 22L90 4"/><rect class="pt" x="87.5" y="1.5" width="5" height="5"/></svg>
+        </div>
+        <div class="row">
+          <span class="sev med">Medium</span>
+          <div class="who"><small>No delivery</small><strong>Bright Dental · Whitening</strong></div>
+          <div class="val"><b>$0</b><span>for 3 days</span></div>
+          <svg viewBox="0 0 92 30" aria-hidden="true"><path class="ln" d="M2 8L15 9L28 7L41 8L54 9L67 8L72 27L90 27"/><rect class="pt" x="87.5" y="24.5" width="5" height="5"/></svg>
+        </div>
+        <div class="row">
+          <span class="sev">High</span>
+          <div class="who"><small>CPA over limit</small><strong>Nova Skincare · Serum</strong></div>
+          <div class="val"><b>$55</b><span>limit $50</span></div>
+          <svg viewBox="0 0 92 30" aria-hidden="true"><path class="th" d="M2 11H90"/><path class="ln" d="M2 24L15 23L28 24L41 23L54 22L62 15L74 9L90 7"/><rect class="pt" x="87.5" y="4.5" width="5" height="5"/></svg>
+        </div>
+        <span class="demo-tag">Demo data · fictional clients</span>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="catches">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>What it catches overnight</h2>
+        <p>Five rules, written as plain sentences you edit in the browser. Set the numbers for the whole agency, or give one client its own.</p>
+      </div>
+      <div class="rules">
+        <div class="rule">
+          <span class="kicker">Overspend</span>
+          <h3>An ad set blew through its daily cap</h3>
+          <p class="says">Spent $340 yesterday (cap $150)</p>
+        </div>
+        <div class="rule">
+          <span class="kicker">No delivery</span>
+          <h3>A live campaign quietly stopped</h3>
+          <p class="says">Active, no spend for 3 days</p>
+        </div>
+        <div class="rule">
+          <span class="kicker">CPA over limit</span>
+          <h3>Leads got expensive this week</h3>
+          <p class="says">CPA $55 over 5 days (limit $50)</p>
+        </div>
+        <div class="rule">
+          <span class="kicker">Low CTR</span>
+          <h3>A creative has worn out</h3>
+          <p class="says">CTR 0.42% over 7 days (floor 0.60%)</p>
+        </div>
+        <div class="rule">
+          <span class="kicker">Budget pace</span>
+          <h3>The month will end over budget</h3>
+          <p class="says">On pace for $3,603 against $3,000</p>
+        </div>
+        <div class="rule">
+          <span class="kicker">Repeats</span>
+          <h3>Seen it already? It stays quiet</h3>
+          <p>Acknowledge or snooze an alert from Slack. It comes back only if it gets 20% worse.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Set up in an afternoon</h2>
+        <p>Every step happens in the browser, with a Test button that tells you in plain words what to fix. No terminal, no reading docs.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="n">1</span>
+          <h3>Deploy your own copy</h3>
+          <p>One click on Railway creates the app and its database in your account. Your keys and data never leave it.</p>
+          <span class="time mono">About 5 minutes</span>
+        </li>
+        <li>
+          <span class="n">2</span>
+          <h3>Connect your accounts</h3>
+          <p>Meta Ads, Google Ads (a script the app writes for you) or a CSV export. Then Slack for the morning message.</p>
+          <span class="time mono">About 15 minutes</span>
+        </li>
+        <li>
+          <span class="n">3</span>
+          <h3>Pick clients and limits</h3>
+          <p>Tick the accounts to watch, add monthly budgets, adjust the rules. The first digest arrives the next morning.</p>
+          <span class="time mono">About 10 minutes</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Built to be trusted with client accounts</h2>
+        <p>Agencies hand it access to live ad accounts, so it is strict about what it touches.</p>
+      </div>
+      <div class="trust">
+        <div><h3>Read-only</h3><p>It never pauses an ad or changes a budget in Meta, Google Ads or Analytics. It flags; a person decides.</p></div>
+        <div><h3>Your keys stay yours</h3><p>Each agency runs its own copy. Keys are encrypted in your database and shown only as the last 4 characters.</p></div>
+        <div><h3>Never a false all-clear</h3><p>If an account can't be checked, the digest says so by name. If nothing could be checked, it says the check didn't run.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Also inside the same app</h2>
+        <p>Turn these on when you're ready. Both are optional.</p>
+      </div>
+      <div class="more">
+        <div>
+          <span class="kicker">Client reporting</span>
+          <h3>Weekly reports you approve before they send</h3>
+          <p>Figures are computed in code, AI writes a short summary, and every number in it is checked against the data. A wrong figure blocks the send.</p>
+        </div>
+        <div>
+          <span class="kicker">Onboarding</span>
+          <h3>One form sets up a new client</h3>
+          <p>Drive folder, ClickUp list, Slack channel and welcome email from a single intake form. If a step fails, retry picks up where it stopped, without duplicates.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="get">
+    <div class="wrap offer">
+      <div>
+        <p class="kicker">Get it</p>
+        <h2>Free to run. <span>Or have it set up for you.</span></h2>
+        <p class="lead">Leave your email and you'll get the deploy link and a short setup video. If you'd rather not touch it, book a setup call and it'll be running on your accounts the same day.</p>
+        <div class="ctas">
+          <a class="btn" id="get-link" href="#get" data-cta>Send me the deploy link</a>
+        </div>
+        <div class="contact">
+          <span class="kicker">Or email</span>
+          <span class="addr" id="addr">mohammed@thedarkhorse.dev</span>
+          <button class="copy" type="button" id="copy-addr">Copy</button>
+        </div>
+        <p class="fine" id="copy-note" role="status" aria-live="polite"></p>
+      </div>
+      <div class="ladder">
+        <div><b>Self-host</b><span>Free</span><p>All three tools, your own copy, hosting paid to Railway (about $5 a month).</p></div>
+        <div><b>Done-for-you setup</b><span>One call</span><p>Connected to your Meta, Google Ads and Slack, rules tuned to your clients.</p></div>
+        <div><b>Custom automations</b><span>Project</span><p>Invoice chasing, extra rules, other tools your team lives in.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Questions agencies ask</h2>
+        <p></p>
+      </div>
+      <div class="faq">
+        <details><summary>Is it really free?</summary><p>Yes. You run your own copy. The only cost is hosting, about $5 a month on Railway, plus an AI key if you want report summaries (Groq has a free tier).</p></details>
+        <details><summary>Do I need a developer?</summary><p>No. Setup is a series of browser steps. Each one has a Test button, and every error says what happened and exactly what to click to fix it.</p></details>
+        <details><summary>Which ad platforms does it read?</summary><p>Meta Ads directly, Google Ads through a short script the app generates with your details filled in, and anything else through a CSV export.</p></details>
+        <details><summary>Can it change my campaigns?</summary><p>No. It only reads. The only things it writes to are the tools you connect for output: Slack, email, Drive and ClickUp.</p></details>
+        <details><summary>Where does my data go?</summary><p>Into your own database in your own Railway account. Nothing is shared with TheDarkHorse or with other agencies.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Built by TheDarkHorse · automations for marketing agencies</span>
+    <a href="https://www.linkedin.com/in/mohammed-mecheria/">Mohammed Mecheria on LinkedIn</a>
+  </div>
+</footer>
+
+<script>
+// Set this to your form's public link (Tally, Typeform, Google Forms) to collect emails.
+// Until it is set, the buttons scroll to the contact section.
+var SIGNUP_FORM_URL = '';
+
+(function () {
+  if (SIGNUP_FORM_URL) {
+    document.querySelectorAll('[data-cta]').forEach(function (a) {
+      a.setAttribute('href', SIGNUP_FORM_URL);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener');
+    });
+  }
+  var btn = document.getElementById('copy-addr');
+  var note = document.getElementById('copy-note');
+  btn.addEventListener('click', function () {
+    var text = document.getElementById('addr').textContent;
+    var done = function () { btn.textContent = 'Copied'; note.textContent = ''; };
+    var fallback = function () {
+      var r = document.createRange(); r.selectNodeContents(document.getElementById('addr'));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      note.textContent = 'Selected. Press Ctrl+C or Cmd+C to copy.';
+    };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  });
+})();
+</script>
