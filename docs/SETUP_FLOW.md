@@ -177,6 +177,8 @@ Steps:
 5. **For GA4:** in Google Analytics, go to **Admin → Property access management → +**. Add the email shown here, with role **Viewer**. Then paste each client's **Property ID** (Admin → Property details) in that client's report settings and click **Save and test GA4**.
 6. **For Drive:** open your **Shared drive → Manage members**. Add the email shown here as **Content manager**, then paste the shared drive link here.
 
+If Google says **"Service account key creation is disabled"** (the organisation policy `iam.disableServiceAccountKeyCreation`, on by default in Google Workspace organisations), the step shows how to allow keys for this project only: grant yourself **Organization Policy Administrator** at the organisation, then in the project open **Organization policies → Disable service account key creation → Manage policy → Override parent's policy → Add rule → Enforcement Off**. Fallback: create the project with a personal Gmail account (no organisation); GA4 access still comes from step 5.
+
 Tests: GA4 reads yesterday's sessions ("Read 1,284 sessions for yesterday"). Drive creates and deletes a test folder.
 
 | Code | Message | Fix |

@@ -151,6 +151,17 @@ export const GoogleStepPage = (props: { record: ConnectionRecord | null; clientE
       <li>In Google Analytics, open <b>Admin</b>, then <b>Property access management</b>, then <b>+</b>. Add the email shown below as <b>Viewer</b>. Do this for each client's property.</li>
       <li>On each client's report settings, paste its GA4 <b>Property ID</b> (Admin, then Property details) and click Test.</li>
     </ol>
+    <section class="card stack" aria-labelledby="key-blocked-h">
+      <h2 id="key-blocked-h">If Google says "Service account key creation is disabled"</h2>
+      <p class="muted">Google blocks key files by default in Google Workspace organisations. Allow them for this one project only; the rest of your organisation stays protected. About 3 minutes.</p>
+      <ol class="steps numbered">
+        <li>In Google Cloud, pick your <b>organisation</b> in the project picker at the top. Open <Ext href="https://console.cloud.google.com/iam-admin/iam">IAM</Ext>, click <b>Grant access</b>, enter your own email and add the role <b>Organization Policy Administrator</b>. Save.</li>
+        <li>Pick the <code>Agency automations</code> project in the picker. Open <Ext href="https://console.cloud.google.com/iam-admin/orgpolicies">Organization policies</Ext> and search for <b>Disable service account key creation</b>.</li>
+        <li>Open it, click <b>Manage policy</b>, choose <b>Override parent's policy</b>, then <b>Add rule</b>, set <b>Enforcement</b> to <b>Off</b>, and click <b>Set policy</b>. If the search shows two of these policies, turn off each one that says <b>Enforced</b>.</li>
+        <li>Wait two minutes, then go back to step 4 above.</li>
+      </ol>
+      <p class="muted">Can't change organisation policies? Create the project with a personal Gmail account instead. It has no organisation, so nothing blocks the key, and step 5 still gives it access to your Analytics.</p>
+    </section>
     <form class="stack" method="post" action="/setup/google" enctype="multipart/form-data">
       <div class="field">
         <label for="key-file">Key file (.json)</label>

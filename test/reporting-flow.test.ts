@@ -291,6 +291,10 @@ describe('screens', () => {
     const ai = await post('/setup/ai', { provider: 'groq', apiKey: 'gsk_test', model: 'm', baseUrl: 'https://api.groq.test/openai/v1' }, cookie);
     expect(await ai.text()).toContain('Connected to Groq (free tier), model m.');
 
+    const google = await (await get('/setup/google', cookie)).text();
+    expect(google).toContain('If Google says &quot;Service account key creation is disabled&quot;');
+    expect(google).toContain('Override parent&#39;s policy');
+
     const setup = await (await get('/setup', cookie)).text();
     expect(setup).toContain('Client reporting');
     expect(setup).toContain('Turn on reports per client');
