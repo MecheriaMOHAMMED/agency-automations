@@ -3,65 +3,82 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Morning Ad Watcher</title>
-<meta name="description" content="A free, self-hosted watcher for marketing agencies. It checks every ad set against your rules each morning and posts one digest of what needs you.">
+<meta name="description" content="A free, self-hosted watcher for marketing agencies by TheDarkHorse. It checks every ad set against your rules each morning and posts one message with what needs you.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-/* Layout: one dark editorial column, a ruled "instrument" product shot, then numbered process and plain-spoken trust notes. */
+/* Layout: TheDarkHorse site language. Fading Bricolage headline with a gold close, a product board on the right,
+   problem rows (problem | what goes wrong | how it fixes it), a ruled process, and a canvas-dark closing CTA. */
 :root {
-  --bg: #0E0E0C; --panel: #171714; --line: #2E2E2A; --fg: #EDEDE6; --muted: #A3A39A;
-  --amber: #F2B01E; --on-amber: #111111;
+  --bg: #131314; --canvas: #0B0B0C; --card: #161618; --line: #2A2A2B; --line-2: #353436;
+  --fg: #E5E2E3; --muted: #D3C4B2; --dim: #9B8F7F; --faded: #8A8789;
+  --gold: #C99A4A; --gold-hi: #F1BE6A; --on-gold: #0B0B0C;
   --paper: #ECECE8; --ink: #111111; --ink-muted: #5C5C56; --hair: #C8C8C1; --cobalt: #2448D8;
-  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r: 8px; --r-lg: 16px;
   color-scheme: dark;
 }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) { --bg: #F2F1EC; --panel: #FFFFFF; --line: #D6D4CB; --fg: #111111; --muted: #5C5A52; --amber: #B97A00; --on-amber: #FFFFFF; color-scheme: light; }
-}
-:root[data-theme="light"] { --bg: #F2F1EC; --panel: #FFFFFF; --line: #D6D4CB; --fg: #111111; --muted: #5C5A52; --amber: #B97A00; --on-amber: #FFFFFF; color-scheme: light; }
-
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 400 17px/1.6 var(--display); -webkit-font-smoothing: antialiased; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 a { color: inherit; }
-:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
-.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
-.mono { font-family: var(--mono); }
-.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-h1, h2, h3 { text-wrap: balance; margin: 0; }
+:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 768px) { .wrap { padding-left: max(64px, env(safe-area-inset-left, 0px)); padding-right: max(64px, env(safe-area-inset-right, 0px)); } }
+h1, h2, h3 { margin: 0; text-wrap: balance; font-family: var(--display); }
 p { margin: 0; }
+.label { font: 500 14px/1 var(--mono); letter-spacing: .05em; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 8px; font: 500 13px/1 var(--mono); letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 10px; }
+.chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); display: inline-block; }
 
-/* Top bar */
-header.top { border-bottom: 1px solid var(--line); }
-header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 18px; }
-.mark { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.mark-word { font-weight: 900; letter-spacing: .02em; text-transform: uppercase; font-size: 15px; line-height: 1; }
-.mark-word span { color: var(--amber); }
-.top-cta { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; border-bottom: 1.5px solid var(--amber); padding-bottom: 2px; }
+/* Buttons, as on thedarkhorse.dev */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 15px/1 var(--sans); padding: 16px 24px; border-radius: var(--r); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .3s ease, border-color .3s ease, color .3s ease; }
+.btn-primary { background: var(--gold); color: var(--on-gold); border: 0; }
+.btn-primary:hover { background: var(--gold-hi); }
+.btn-secondary { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn-secondary:hover { border-color: var(--gold); color: #fff; }
+.arrow { display: inline-block; transition: transform .2s ease; }
+.btn:hover .arrow { transform: translateX(4px); }
+
+/* Nav */
+header.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg); }
+header.nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
+.logo { display: block; width: 72px; height: 36px; }
+.logo svg { width: 100%; height: 100%; display: block; }
+.nav-links { display: flex; align-items: center; gap: 32px; font-size: 16px; color: var(--muted); }
+.nav-links a { text-decoration: none; }
+.nav-links a:hover { color: var(--fg); }
+.nav .btn { padding: 11px 18px; }
 
 /* Hero */
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-block: 72px 80px; }
-.hero h1 { font-weight: 900; font-size: clamp(40px, 6vw, 76px); line-height: .95; letter-spacing: -.04em; margin-top: 18px; }
-.hero h1 em { font-style: normal; color: var(--amber); }
-.hero .lead { color: var(--muted); font-size: 19px; max-width: 34ch; margin-top: 22px; }
-.ctas { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 32px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 26px; font: 700 16px/1 var(--display); text-decoration: none; border: 2px solid var(--amber); background: var(--amber); color: var(--on-amber); cursor: pointer; }
-.btn:hover { background: transparent; color: var(--amber); }
-.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
-.btn.ghost:hover { border-color: var(--fg); }
-.fine { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 16px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; align-items: center; padding-block: clamp(56px, 8vw, 112px); }
+.hero h1 { font-weight: 800; font-size: clamp(40px, 5.6vw, 72px); line-height: 1.04; letter-spacing: -.04em; margin-top: 24px; }
+.hero h1 .l1 { color: var(--fg); display: block; }
+.hero h1 .l2 { color: #B9B6B7; display: block; }
+.hero h1 .l3 { color: var(--gold); display: block; }
+.hero .sub { color: var(--muted); font-size: 18px; max-width: 46ch; margin-top: 24px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.micro { font: 500 13px/1.5 var(--mono); letter-spacing: .04em; color: var(--dim); margin-top: 20px; }
 
-/* Product shot: the real watcher look */
-.shot { background: var(--paper); color: var(--ink); border: 1px solid #000; padding: 18px 20px 14px; font-family: var(--display); box-shadow: 14px 14px 0 var(--amber); min-width: 0; }
-.shot .strip { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+/* Product board: the watcher as it looks in the app */
+.board { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px; min-width: 0; }
+.board-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 6px 12px; }
+.board-top .label { font-size: 12px; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-2); display: block; }
+.shot { background: var(--paper); color: var(--ink); border-radius: 10px; padding: 16px 18px 12px; font-family: "Archivo", var(--sans); }
+.shot .strip { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
 .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 2px solid var(--ink); }
 .num { padding: 10px 10px 10px 0; }
 .num + .num { border-left: 2px solid var(--ink); padding-left: 12px; }
-.num b { display: block; font-weight: 800; font-size: 46px; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.num b { display: block; font: 800 44px/.9 var(--display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .num.key b { color: var(--cobalt); }
 .num span { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 74px 92px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 70px 88px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hair); }
 .row:last-of-type { border-bottom: 0; }
 .sev { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
 .sev::before { content: ""; width: 9px; height: 9px; border: 1.5px solid currentColor; background: currentColor; }
@@ -69,102 +86,117 @@ header.top .wrap { display: flex; align-items: center; justify-content: space-be
 .sev.med::before { background: transparent; }
 .who { min-width: 0; }
 .who small { display: block; font: 600 9.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cobalt); }
-.who strong { display: block; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who strong { display: block; font: 600 13px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .val { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .val b { display: block; color: var(--cobalt); font-size: 15px; }
 .val span { font-size: 9.5px; text-transform: uppercase; color: var(--ink-muted); letter-spacing: .05em; }
-.row svg { width: 92px; height: 30px; display: block; overflow: visible; }
+.row svg { width: 88px; height: 28px; display: block; overflow: visible; }
 .row .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .row .th { fill: none; stroke: var(--cobalt); stroke-width: 1.2; stroke-dasharray: 3 3; }
 .row .pt { fill: var(--cobalt); }
-.demo-tag { display: inline-block; margin-top: 10px; font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; border: 1.5px dashed var(--ink); padding: 2px 8px; }
+.board-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 12px 6px 2px; }
+.board-foot .label { font-size: 12px; color: var(--dim); }
 
-/* Sections */
-section.band { border-top: 1px solid var(--line); }
-section.band > .wrap { padding-block: 80px; }
-.section-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; align-items: end; margin-bottom: 44px; }
-.section-head h2 { font-weight: 900; font-size: clamp(30px, 4vw, 46px); line-height: 1; letter-spacing: -.03em; }
-.section-head p { color: var(--muted); max-width: 52ch; }
+/* Section scaffolding */
+.section { padding-block: clamp(80px, 10vw, 140px); }
+.section + .section { border-top: 1px solid var(--line); }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; align-items: end; margin-bottom: 56px; }
+.head h2 { font-weight: 800; font-size: clamp(34px, 4.4vw, 56px); line-height: 1.05; letter-spacing: -.035em; }
+.head h2 span { color: #8A8789; }
+.head p { color: var(--muted); font-size: 18px; max-width: 46ch; }
+.eyebrow { display: block; margin-bottom: 18px; }
 
-/* Rules list */
-.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); border-top: 2px solid var(--fg); }
-.rule { padding: 22px 22px 26px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.rule .kicker { color: var(--amber); }
-.rule h3 { font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
-.rule p { color: var(--muted); font-size: 15.5px; }
-.rule .says { font-family: var(--mono); font-size: 13px; color: var(--fg); border-left: 2px solid var(--amber); padding-left: 10px; }
+/* Problem rows, mirroring the site's "How I fix it" rows */
+.problems { border-top: 1px solid var(--line); }
+.problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 24px 48px; padding: 36px 0; border-bottom: 1px solid var(--line); }
+.problem h3 { font-weight: 700; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; letter-spacing: -.02em; }
+.problem .what { color: var(--muted); }
+.problem .fix .label { display: block; color: var(--dim); font-size: 13px; margin-bottom: 10px; }
+.problem .fix p { color: var(--fg); }
+.problem .fix code { font: 500 13px/1.5 var(--mono); color: var(--gold-hi); background: transparent; display: block; margin-top: 10px; }
 
-/* Steps: a real sequence */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--fg); }
-.steps li { padding: 24px 24px 8px 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.steps li + li { border-left: 1px solid var(--line); padding-left: 24px; }
-.steps .n { font-weight: 900; font-size: 64px; line-height: .85; letter-spacing: -.05em; color: var(--amber); font-variant-numeric: tabular-nums; }
-.steps h3 { font-size: 21px; font-weight: 800; }
-.steps p { color: var(--muted); font-size: 15.5px; }
-.steps .time { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+/* Process */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.steps li { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; transition: border-color .3s ease; }
+.steps li:hover { border-color: color-mix(in srgb, var(--gold) 40%, transparent); }
+.steps .n { font: 500 14px/1 var(--mono); letter-spacing: .05em; color: var(--gold); }
+.steps h3 { font-weight: 700; font-size: 24px; letter-spacing: -.02em; }
+.steps p { color: var(--muted); }
+.steps .time { margin-top: auto; padding-top: 8px; }
 
 /* Trust */
-.trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.trust div { background: var(--panel); border: 1px solid var(--line); padding: 24px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.trust h3 { font-size: 19px; font-weight: 800; }
-.trust p { color: var(--muted); font-size: 15.5px; }
+.trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.trust div { padding: 32px 32px 8px 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.trust div + div { border-left: 1px solid var(--line); padding-left: 32px; }
+.trust h3 { font-weight: 700; font-size: 22px; letter-spacing: -.02em; }
+.trust p { color: var(--muted); }
 
 /* Also inside */
-.more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--fg); }
-.more div { padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.more div + div { border-left: 1px solid var(--line); padding-left: 24px; }
-.more h3 { font-size: 22px; font-weight: 800; }
+.more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.more div { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 32px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.more h3 { font-weight: 700; font-size: 26px; line-height: 1.2; letter-spacing: -.02em; }
 .more p { color: var(--muted); }
 
-/* Offer */
-.offer { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-.offer h2 { font-weight: 900; font-size: clamp(34px, 5vw, 58px); line-height: .95; letter-spacing: -.04em; }
-.offer h2 span { color: var(--amber); }
-.offer .lead { color: var(--muted); margin-top: 18px; max-width: 46ch; }
-.ladder { border-top: 2px solid var(--fg); }
-.ladder div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.ladder b { font-weight: 800; font-size: 18px; }
-.ladder span { font-family: var(--mono); font-size: 13px; color: var(--amber); text-align: right; white-space: nowrap; }
+/* Final CTA on the canvas colour, as on the site */
+.final { background: var(--canvas); border-top: 1px solid var(--line); }
+.final .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; align-items: start; padding-block: clamp(80px, 10vw, 140px); }
+.final h2 { font-weight: 800; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; letter-spacing: -.04em; }
+.final h2 span { color: var(--gold); }
+.final .sub { color: var(--muted); font-size: 18px; margin-top: 22px; max-width: 46ch; }
+.ladder { border-top: 1px solid var(--line); }
+.ladder div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.ladder b { font: 700 19px/1.3 var(--display); letter-spacing: -.01em; }
+.ladder span { font: 500 13px/1.4 var(--mono); letter-spacing: .05em; color: var(--gold); text-align: right; white-space: nowrap; }
 .ladder p { grid-column: 1 / -1; color: var(--muted); font-size: 15px; }
-.contact { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 26px; }
-.addr { font-family: var(--mono); font-size: 15px; user-select: all; border-bottom: 1px dashed var(--muted); }
-.copy { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; background: transparent; color: var(--fg); border: 1.5px solid var(--line); padding: 7px 12px; cursor: pointer; }
-.copy:hover { border-color: var(--fg); }
+.contact { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 28px; }
+.addr { font: 500 15px var(--mono); user-select: all; color: var(--fg); }
+.copy { font: 500 13px/1 var(--mono); letter-spacing: .05em; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; cursor: pointer; }
+.copy:hover { border-color: var(--gold); color: #fff; }
+.note { font: 500 13px var(--mono); color: var(--dim); margin-top: 10px; min-height: 1em; }
 
-/* FAQ */
-.faq { border-top: 2px solid var(--fg); }
-.faq details { border-bottom: 1px solid var(--line); padding: 18px 0; }
-.faq summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
-.faq summary::after { content: "+"; font-family: var(--mono); color: var(--amber); }
-.faq details[open] summary::after { content: "–"; }
+/* FAQ, as on the site */
+.faq { border-top: 1px solid var(--line); max-width: 880px; }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; padding: 24px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 18px; font-weight: 600; user-select: none; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq p { color: var(--muted); margin-top: 10px; max-width: 70ch; }
+.faq summary::after { content: "+"; font: 500 20px var(--mono); color: var(--gold); flex-shrink: 0; }
+.faq details[open] summary::after { content: "−"; }
+.faq p { color: var(--muted); padding-bottom: 24px; max-width: 72ch; line-height: 1.7; }
 
-footer { border-top: 1px solid var(--line); }
-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 28px; font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+footer { background: var(--canvas); border-top: 1px solid var(--line); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding-block: 32px; }
+footer .label { font-size: 13px; color: var(--dim); }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--gold-hi); }
 
-@media (max-width: 900px) {
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); padding-block: 48px 64px; gap: 44px; }
-  .section-head, .offer { grid-template-columns: minmax(0, 1fr); }
-  .steps, .trust { grid-template-columns: minmax(0, 1fr); }
-  .steps li + li { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
-  .more { grid-template-columns: minmax(0, 1fr); }
-  .more div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
-  .shot { box-shadow: 8px 8px 0 var(--amber); }
+@media (max-width: 1000px) {
+  .hero .wrap, .final .wrap, .head { grid-template-columns: minmax(0, 1fr); }
+  .hero .wrap { gap: 48px; }
+  .problem { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .steps, .more { grid-template-columns: minmax(0, 1fr); }
+  .trust { grid-template-columns: minmax(0, 1fr); }
+  .trust div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+  .trust div { padding-bottom: 24px; }
 }
-@media (max-width: 460px) {
-  .row { grid-template-columns: 58px minmax(0, 1fr) 64px; }
+@media (max-width: 720px) { .nav-links a:not(.btn) { display: none; } }
+@media (max-width: 480px) {
+  .row { grid-template-columns: 56px minmax(0, 1fr) 62px; }
   .row svg { display: none; }
-  .num b { font-size: 36px; }
+  .num b { font-size: 34px; }
+  .btn { width: 100%; }
+  .nav .btn { width: auto; }
 }
 </style>
 
-<header class="top">
+<header class="nav">
   <div class="wrap">
-    <a class="mark" href="#top" aria-label="TheDarkHorse home">
-      <span class="mark-word">The<span>Dark</span>Horse</span>
-    </a>
-    <a class="top-cta" href="#get" data-cta>Get the free app</a>
+    <a class="logo" href="#top" aria-label="TheDarkHorse"><svg viewBox="0 0 1774 887" role="img" aria-label="TheDarkHorse"><path fill="#FDB813" fill-rule="evenodd" d="M 1577.00 730.00 L 1577.00 850.00 L 1587.00 851.00 L 1589.00 850.00 L 1654.00 851.00 L 1655.00 850.00 L 1666.00 850.00 L 1666.00 826.00 L 1607.00 825.00 L 1608.00 802.00 L 1657.00 801.00 L 1656.00 778.00 L 1607.00 777.00 L 1608.00 754.00 L 1664.00 753.00 L 1663.00 729.00 Z M 1342.00 729.00 L 1342.00 851.00 L 1372.00 850.00 L 1373.00 812.00 L 1382.00 812.00 L 1388.00 814.00 L 1411.00 850.00 L 1413.00 851.00 L 1446.00 850.00 L 1443.00 844.00 L 1420.00 811.00 L 1420.00 807.00 L 1426.00 804.00 L 1435.00 795.00 L 1441.00 782.00 L 1442.00 774.00 L 1441.00 761.00 L 1435.00 747.00 L 1423.00 736.00 L 1409.00 730.00 L 1403.00 729.00 Z M 1373.00 752.00 L 1398.00 753.00 L 1403.00 755.00 L 1409.00 761.00 L 1412.00 769.00 L 1411.00 777.00 L 1409.00 781.00 L 1403.00 787.00 L 1398.00 789.00 L 1372.00 788.00 Z M 1070.00 729.00 L 1069.00 851.00 L 1096.00 851.00 L 1099.00 850.00 L 1100.00 803.00 L 1149.00 804.00 L 1150.00 851.00 L 1180.00 849.00 L 1179.00 837.00 L 1180.00 730.00 L 1178.00 729.00 L 1149.00 730.00 L 1148.00 777.00 L 1099.00 776.00 L 1099.00 730.00 L 1097.00 729.00 L 1080.00 730.00 Z M 893.00 729.00 L 893.00 850.00 L 896.00 851.00 L 923.00 850.00 L 923.00 823.00 L 925.00 818.00 L 938.00 806.00 L 943.00 811.00 L 964.00 839.00 L 968.00 846.00 L 973.00 851.00 L 1010.00 850.00 L 961.00 784.00 L 1009.00 731.00 L 1009.00 729.00 L 972.00 729.00 L 970.00 730.00 L 926.00 780.00 L 923.00 779.00 L 923.00 730.00 L 920.00 729.00 Z M 772.00 730.00 L 772.00 850.00 L 777.00 851.00 L 802.00 850.00 L 802.00 822.00 L 804.00 813.00 L 807.00 812.00 L 813.00 812.00 L 818.00 814.00 L 839.00 848.00 L 843.00 851.00 L 876.00 850.00 L 869.00 838.00 L 850.00 811.00 L 850.00 807.00 L 856.00 804.00 L 865.00 795.00 L 869.00 788.00 L 872.00 774.00 L 871.00 760.00 L 869.00 754.00 L 863.00 744.00 L 852.00 735.00 L 839.00 730.00 L 832.00 729.00 Z M 804.00 753.00 L 828.00 753.00 L 835.00 756.00 L 838.00 759.00 L 841.00 765.00 L 841.00 777.00 L 838.00 783.00 L 833.00 787.00 L 828.00 789.00 L 802.00 788.00 L 802.00 759.00 Z M 677.00 729.00 L 628.00 850.00 L 658.00 851.00 L 661.00 847.00 L 669.00 825.00 L 698.00 823.00 L 714.00 825.00 L 723.00 849.00 L 755.00 850.00 L 746.00 825.00 L 727.00 780.00 L 725.00 772.00 L 717.00 755.00 L 707.00 729.00 Z M 693.00 768.00 L 703.00 793.00 L 704.00 801.00 L 679.00 800.00 L 679.00 797.00 L 686.00 778.00 L 690.00 770.00 Z M 515.00 729.00 L 515.00 850.00 L 543.00 851.00 L 576.00 850.00 L 590.00 846.00 L 605.00 837.00 L 612.00 830.00 L 619.00 819.00 L 623.00 808.00 L 625.00 796.00 L 625.00 782.00 L 622.00 768.00 L 613.00 751.00 L 605.00 743.00 L 595.00 736.00 L 578.00 730.00 L 569.00 729.00 Z M 546.00 754.00 L 564.00 754.00 L 574.00 756.00 L 580.00 759.00 L 589.00 768.00 L 592.00 774.00 L 594.00 782.00 L 594.00 799.00 L 593.00 803.00 L 588.00 813.00 L 580.00 821.00 L 576.00 823.00 L 562.00 826.00 L 545.00 825.00 Z M 361.00 730.00 L 361.00 850.00 L 366.00 850.00 L 367.00 851.00 L 428.00 851.00 L 450.00 849.00 L 450.00 826.00 L 391.00 825.00 L 392.00 802.00 L 440.00 801.00 L 440.00 778.00 L 391.00 777.00 L 392.00 754.00 L 446.00 753.00 L 446.00 729.00 Z M 227.00 730.00 L 227.00 850.00 L 229.00 851.00 L 257.00 850.00 L 257.00 804.00 L 259.00 802.00 L 307.00 803.00 L 307.00 850.00 L 337.00 850.00 L 337.00 729.00 L 307.00 730.00 L 306.00 777.00 L 257.00 776.00 L 256.00 729.00 Z M 109.00 729.00 L 109.00 754.00 L 145.00 755.00 L 146.00 757.00 L 145.00 835.00 L 147.00 851.00 L 176.00 850.00 L 177.00 754.00 L 213.00 754.00 L 212.00 729.00 Z M 1251.00 727.00 L 1238.00 730.00 L 1229.00 734.00 L 1219.00 741.00 L 1212.00 748.00 L 1202.00 765.00 L 1198.00 780.00 L 1198.00 802.00 L 1201.00 814.00 L 1206.00 825.00 L 1211.00 833.00 L 1219.00 841.00 L 1229.00 848.00 L 1245.00 854.00 L 1266.00 855.00 L 1282.00 851.00 L 1292.00 846.00 L 1300.00 840.00 L 1310.00 829.00 L 1317.00 815.00 L 1320.00 805.00 L 1321.00 796.00 L 1320.00 778.00 L 1317.00 767.00 L 1310.00 753.00 L 1295.00 738.00 L 1287.00 733.00 L 1277.00 729.00 L 1267.00 727.00 Z M 1255.00 754.00 L 1265.00 754.00 L 1275.00 758.00 L 1284.00 767.00 L 1287.00 773.00 L 1290.00 785.00 L 1290.00 797.00 L 1285.00 813.00 L 1277.00 822.00 L 1264.00 828.00 L 1251.00 827.00 L 1240.00 821.00 L 1233.00 812.00 L 1229.00 801.00 L 1229.00 783.00 L 1233.00 770.00 L 1242.00 759.00 L 1247.00 756.00 Z M 1498.00 727.00 L 1485.00 731.00 L 1475.00 737.00 L 1468.00 744.00 L 1464.00 750.00 L 1461.00 760.00 L 1462.00 778.00 L 1466.00 786.00 L 1478.00 796.00 L 1495.00 803.00 L 1515.00 807.00 L 1522.00 810.00 L 1528.00 816.00 L 1528.00 822.00 L 1522.00 829.00 L 1515.00 831.00 L 1503.00 831.00 L 1492.00 826.00 L 1488.00 821.00 L 1486.00 816.00 L 1458.00 816.00 L 1458.00 826.00 L 1464.00 838.00 L 1471.00 845.00 L 1481.00 851.00 L 1489.00 854.00 L 1501.00 856.00 L 1525.00 855.00 L 1535.00 852.00 L 1543.00 848.00 L 1554.00 838.00 L 1558.00 831.00 L 1560.00 822.00 L 1559.00 809.00 L 1556.00 802.00 L 1546.00 791.00 L 1531.00 784.00 L 1506.00 778.00 L 1497.00 774.00 L 1493.00 770.00 L 1492.00 767.00 L 1493.00 759.00 L 1499.00 753.00 L 1504.00 751.00 L 1517.00 751.00 L 1520.00 752.00 L 1528.00 758.00 L 1530.00 763.00 L 1559.00 763.00 L 1559.00 757.00 L 1554.00 745.00 L 1544.00 735.00 L 1535.00 730.00 L 1518.00 726.00 Z M 306.00 499.00 L 317.00 518.00 L 346.00 575.00 L 350.00 580.00 L 403.00 601.00 L 408.00 598.00 L 430.00 610.00 L 433.00 610.00 L 451.00 602.00 L 457.00 598.00 L 464.00 596.00 L 513.00 573.00 L 518.00 553.00 L 522.00 543.00 L 523.00 536.00 L 529.00 522.00 L 533.00 518.00 L 545.00 511.00 L 552.00 505.00 L 566.00 497.00 L 615.00 464.00 L 662.00 467.00 L 708.00 434.00 L 711.00 436.00 L 698.00 458.00 L 691.00 473.00 L 682.00 487.00 L 674.00 504.00 L 665.00 518.00 L 658.00 533.00 L 647.00 551.00 L 645.00 557.00 L 638.00 568.00 L 625.00 594.00 L 621.00 599.00 L 613.00 616.00 L 600.00 638.00 L 593.00 653.00 L 573.00 689.00 L 580.00 689.00 L 581.00 690.00 L 920.00 690.00 L 933.00 689.00 L 948.00 686.00 L 978.00 675.00 L 994.00 666.00 L 1014.00 652.00 L 1032.00 634.00 L 1041.00 623.00 L 1050.00 609.00 L 1067.00 577.00 L 1078.00 559.00 L 1089.00 537.00 L 1106.00 507.00 L 1110.00 502.00 L 1204.00 504.00 L 1104.00 689.00 L 1111.00 689.00 L 1112.00 690.00 L 1219.00 690.00 L 1220.00 689.00 L 1235.00 689.00 L 1471.00 251.00 L 1342.00 250.00 L 1267.00 389.00 L 1167.00 388.00 L 1191.00 347.00 L 1202.00 325.00 L 1236.00 265.00 L 1243.00 250.00 L 1186.00 250.00 L 1155.00 217.00 L 1162.00 211.00 L 1254.00 150.00 L 1247.00 150.00 L 1246.00 149.00 L 950.00 147.00 L 1049.00 81.00 L 675.00 81.00 L 661.00 72.00 L 645.00 65.00 L 613.00 57.00 L 602.00 56.00 L 495.00 56.00 L 567.00 143.00 L 569.00 148.00 L 450.00 251.00 L 449.00 305.00 L 421.00 342.00 L 414.00 353.00 L 406.00 362.00 L 403.00 368.00 L 372.00 408.00 L 368.00 415.00 L 355.00 431.00 Z M 347.00 503.00 L 347.00 500.00 L 352.00 495.00 L 375.00 462.00 L 385.00 450.00 L 391.00 440.00 L 432.00 386.00 L 452.00 357.00 L 483.00 315.00 L 483.00 266.00 L 616.00 150.00 L 578.00 101.00 L 569.00 91.00 L 570.00 89.00 L 597.00 89.00 L 611.00 91.00 L 631.00 97.00 L 645.00 104.00 L 659.00 114.00 L 716.00 173.00 L 698.00 118.00 L 699.00 114.00 L 936.00 116.00 L 933.00 119.00 L 883.00 151.00 L 868.00 162.00 L 863.00 164.00 L 851.00 173.00 L 836.00 182.00 L 835.00 184.00 L 1138.00 186.00 L 1100.00 211.00 L 1178.00 290.00 L 1178.00 293.00 L 1133.00 375.00 L 1120.00 401.00 L 1115.00 408.00 L 1113.00 414.00 L 1108.00 422.00 L 1108.00 424.00 L 1131.00 423.00 L 1251.00 423.00 L 1252.00 424.00 L 1263.00 423.00 L 1281.00 424.00 L 1289.00 422.00 L 1315.00 373.00 L 1319.00 368.00 L 1325.00 354.00 L 1347.00 313.00 L 1353.00 304.00 L 1362.00 285.00 L 1412.00 286.00 L 1359.00 383.00 L 1351.00 400.00 L 1318.00 459.00 L 1316.00 465.00 L 1311.00 472.00 L 1282.00 528.00 L 1277.00 535.00 L 1273.00 545.00 L 1268.00 552.00 L 1255.00 578.00 L 1249.00 587.00 L 1248.00 591.00 L 1242.00 600.00 L 1241.00 604.00 L 1233.00 617.00 L 1214.00 654.00 L 1208.00 656.00 L 1178.00 656.00 L 1165.00 653.00 L 1173.00 640.00 L 1180.00 625.00 L 1265.00 469.00 L 1085.00 468.00 L 1024.00 579.00 L 1005.00 608.00 L 991.00 623.00 L 979.00 633.00 L 958.00 645.00 L 933.00 654.00 L 894.00 656.00 L 784.00 656.00 L 775.00 655.00 L 774.00 656.00 L 753.00 655.00 L 739.00 656.00 L 645.00 656.00 L 633.00 653.00 L 717.00 498.00 L 781.00 367.00 L 805.00 365.00 L 823.00 365.00 L 831.00 368.00 L 808.00 410.00 L 797.00 433.00 L 793.00 438.00 L 788.00 450.00 L 777.00 468.00 L 757.00 508.00 L 750.00 519.00 L 748.00 525.00 L 730.00 557.00 L 721.00 576.00 L 699.00 616.00 L 699.00 618.00 L 701.00 619.00 L 728.00 618.00 L 894.00 619.00 L 918.00 615.00 L 935.00 609.00 L 949.00 601.00 L 965.00 588.00 L 973.00 579.00 L 982.00 566.00 L 1006.00 520.00 L 1011.00 513.00 L 1017.00 500.00 L 1028.00 482.00 L 1035.00 467.00 L 1040.00 460.00 L 1057.00 427.00 L 1062.00 420.00 L 1067.00 409.00 L 1072.00 402.00 L 1088.00 371.00 L 1094.00 362.00 L 1101.00 349.00 L 1108.00 332.00 L 1110.00 322.00 L 1110.00 305.00 L 1106.00 291.00 L 1100.00 279.00 L 1087.00 265.00 L 1077.00 258.00 L 1059.00 250.00 L 1048.00 248.00 L 771.00 248.00 L 774.00 253.00 L 781.00 260.00 L 800.00 284.00 L 1011.00 285.00 L 1028.00 284.00 L 1039.00 286.00 L 1049.00 290.00 L 1060.00 300.00 L 1066.00 314.00 L 1066.00 328.00 L 1063.00 337.00 L 1023.00 412.00 L 1017.00 421.00 L 1014.00 429.00 L 1008.00 438.00 L 994.00 466.00 L 973.00 503.00 L 951.00 546.00 L 945.00 555.00 L 931.00 570.00 L 924.00 575.00 L 912.00 581.00 L 892.00 585.00 L 758.00 582.00 L 760.00 576.00 L 803.00 497.00 L 807.00 487.00 L 813.00 478.00 L 813.00 476.00 L 821.00 463.00 L 822.00 459.00 L 837.00 433.00 L 845.00 416.00 L 889.00 334.00 L 795.00 332.00 L 788.00 322.00 L 760.00 289.00 L 754.00 280.00 L 746.00 272.00 L 740.00 263.00 L 734.00 257.00 L 726.00 246.00 L 724.00 245.00 L 733.00 272.00 L 736.00 286.00 L 740.00 295.00 L 740.00 299.00 L 747.00 319.00 L 749.00 329.00 L 719.00 384.00 L 654.00 433.00 L 613.00 431.00 L 541.00 425.00 L 542.00 427.00 L 578.00 446.00 L 579.00 449.00 L 503.00 501.00 L 488.00 547.00 L 485.00 550.00 L 443.00 569.00 L 435.00 574.00 L 431.00 574.00 L 431.00 571.00 L 447.00 542.00 L 462.00 511.00 L 406.00 565.00 L 394.00 562.00 L 373.00 553.00 Z M 398.00 477.00 L 391.00 483.00 L 372.00 506.00 L 386.00 506.00 L 388.00 508.00 L 393.00 529.00 L 403.00 512.00 Z M 635.00 217.00 L 568.00 264.00 L 536.00 288.00 L 525.00 306.00 L 521.00 310.00 L 516.00 319.00 L 487.00 359.00 L 458.00 403.00 L 546.00 315.00 L 581.00 309.00 L 589.00 302.00 L 594.00 295.00 L 599.00 283.00 L 601.00 274.00 L 600.00 266.00 L 601.00 257.00 L 627.00 228.00 Z"/></svg></a>
+    <nav class="nav-links" aria-label="Page">
+      <a href="#catches">What it flags</a>
+      <a href="#how">Setup</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-primary" href="#get" data-cta>Get the app <span class="arrow">→</span></a>
+    </nav>
   </div>
 </header>
 
@@ -172,186 +204,203 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   <section class="hero">
     <div class="wrap">
       <div>
-        <p class="kicker">Free for marketing agencies · self-hosted</p>
-        <h1>Know which ad accounts need you <em>before 9am.</em></h1>
-        <p class="lead">Every morning it checks each ad set against your rules and posts one Slack message with only what's wrong. If nothing is wrong, it says so in one line.</p>
+        <span class="chip"><i></i>FREE FOR MARKETING AGENCIES</span>
+        <h1>
+          <span class="l1">Know which ad accounts</span>
+          <span class="l2">need you before</span>
+          <span class="l3">your first coffee.</span>
+        </h1>
+        <p class="sub">Every morning it checks each ad set against your rules and posts one Slack message with only what's wrong. If nothing is wrong, it says so in one line.</p>
         <div class="ctas">
-          <a class="btn" href="#get" data-cta>Get the free app</a>
-          <a class="btn ghost" href="#catches">See what it flags</a>
+          <a class="btn btn-primary" href="#get" data-cta>Get the free app <span class="arrow">→</span></a>
+          <a class="btn btn-secondary" href="#catches">See what it flags</a>
         </div>
-        <p class="fine">Runs in your own account · about $5 a month to host · no developer needed</p>
+        <p class="micro">Runs in your own account · about $5 a month to host · no developer needed</p>
       </div>
 
-      <figure class="shot" aria-label="The morning digest, demo data" style="margin:0">
-        <div class="strip"><span>Morning check</span><span>Check for 2026-11-25 · 07:00</span></div>
-        <div class="nums">
-          <div class="num key"><b>05</b><span>Alerts</span></div>
-          <div class="num"><b>02</b><span>Clear</span></div>
-          <div class="num"><b>07</b><span>Checked</span></div>
+      <figure class="board" aria-label="The morning digest, demo data" style="margin:0">
+        <div class="board-top"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><span class="label">[DEMO DATA]</span></div>
+        <div class="shot">
+          <div class="strip"><span>Morning check</span><span>2026-11-25 · 07:00</span></div>
+          <div class="nums">
+            <div class="num key"><b>05</b><span>Alerts</span></div>
+            <div class="num"><b>02</b><span>Clear</span></div>
+            <div class="num"><b>07</b><span>Checked</span></div>
+          </div>
+          <div class="row">
+            <span class="sev">High</span>
+            <div class="who"><small>Overspend</small><strong>Peak Fitness · January Promo</strong></div>
+            <div class="val"><b>$340</b><span>cap $150</span></div>
+            <svg viewBox="0 0 88 28" aria-hidden="true"><path class="th" d="M2 18H86"/><path class="ln" d="M2 21L14 20L26 22L38 20L50 21L62 20L74 21L86 4"/><rect class="pt" x="83.5" y="1.5" width="5" height="5"/></svg>
+          </div>
+          <div class="row">
+            <span class="sev med">Medium</span>
+            <div class="who"><small>No delivery</small><strong>Bright Dental · Whitening</strong></div>
+            <div class="val"><b>$0</b><span>for 3 days</span></div>
+            <svg viewBox="0 0 88 28" aria-hidden="true"><path class="ln" d="M2 8L14 9L26 7L38 8L50 9L62 8L68 25L86 25"/><rect class="pt" x="83.5" y="22.5" width="5" height="5"/></svg>
+          </div>
+          <div class="row">
+            <span class="sev">High</span>
+            <div class="who"><small>CPA over limit</small><strong>Nova Skincare · Serum</strong></div>
+            <div class="val"><b>$55</b><span>limit $50</span></div>
+            <svg viewBox="0 0 88 28" aria-hidden="true"><path class="th" d="M2 10H86"/><path class="ln" d="M2 23L14 22L26 23L38 22L50 21L58 14L70 8L86 6"/><rect class="pt" x="83.5" y="3.5" width="5" height="5"/></svg>
+          </div>
         </div>
-        <div class="row">
-          <span class="sev">High</span>
-          <div class="who"><small>Overspend</small><strong>Peak Fitness · January Promo</strong></div>
-          <div class="val"><b>$340</b><span>cap $150</span></div>
-          <svg viewBox="0 0 92 30" aria-hidden="true"><path class="th" d="M2 19H90"/><path class="ln" d="M2 22L15 21L28 23L41 21L54 22L67 21L80 22L90 4"/><rect class="pt" x="87.5" y="1.5" width="5" height="5"/></svg>
-        </div>
-        <div class="row">
-          <span class="sev med">Medium</span>
-          <div class="who"><small>No delivery</small><strong>Bright Dental · Whitening</strong></div>
-          <div class="val"><b>$0</b><span>for 3 days</span></div>
-          <svg viewBox="0 0 92 30" aria-hidden="true"><path class="ln" d="M2 8L15 9L28 7L41 8L54 9L67 8L72 27L90 27"/><rect class="pt" x="87.5" y="24.5" width="5" height="5"/></svg>
-        </div>
-        <div class="row">
-          <span class="sev">High</span>
-          <div class="who"><small>CPA over limit</small><strong>Nova Skincare · Serum</strong></div>
-          <div class="val"><b>$55</b><span>limit $50</span></div>
-          <svg viewBox="0 0 92 30" aria-hidden="true"><path class="th" d="M2 11H90"/><path class="ln" d="M2 24L15 23L28 24L41 23L54 22L62 15L74 9L90 7"/><rect class="pt" x="87.5" y="4.5" width="5" height="5"/></svg>
-        </div>
-        <span class="demo-tag">Demo data · fictional clients</span>
+        <div class="board-foot"><span class="label">Fictional clients</span><span class="label">Posted to #ad-alerts</span></div>
       </figure>
     </div>
   </section>
 
-  <section class="band" id="catches">
+  <section class="section" id="catches">
     <div class="wrap">
-      <div class="section-head">
-        <h2>What it catches overnight</h2>
-        <p>Five rules, written as plain sentences you edit in the browser. Set the numbers for the whole agency, or give one client its own.</p>
+      <div class="head">
+        <div>
+          <span class="label eyebrow">WHAT IT FLAGS</span>
+          <h2>Money leaks quietly. <span>The client usually notices first.</span></h2>
+        </div>
+        <p>Five rules, written as plain sentences you edit in the browser. One set for the whole agency, or different numbers per client.</p>
       </div>
-      <div class="rules">
-        <div class="rule">
-          <span class="kicker">Overspend</span>
-          <h3>An ad set blew through its daily cap</h3>
-          <p class="says">Spent $340 yesterday (cap $150)</p>
+      <div class="problems">
+        <div class="problem">
+          <h3>An ad set blows through its daily cap</h3>
+          <p class="what">A bid change or a broad audience spends a week's budget in a day. Nobody looks until the invoice.</p>
+          <div class="fix"><span class="label">How it flags it</span><p>Any ad set over its daily cap yesterday, beyond the tolerance you set.</p><code>Spent $340 yesterday (cap $150)</code></div>
         </div>
-        <div class="rule">
-          <span class="kicker">No delivery</span>
-          <h3>A live campaign quietly stopped</h3>
-          <p class="says">Active, no spend for 3 days</p>
+        <div class="problem">
+          <h3>A live campaign quietly stops</h3>
+          <p class="what">A rejected ad, an expired card or a learning-phase stall. It still says Active, and spends nothing.</p>
+          <div class="fix"><span class="label">How it flags it</span><p>Active ad sets with zero spend for the number of days you choose.</p><code>Active, no spend for 3 days</code></div>
         </div>
-        <div class="rule">
-          <span class="kicker">CPA over limit</span>
-          <h3>Leads got expensive this week</h3>
-          <p class="says">CPA $55 over 5 days (limit $50)</p>
+        <div class="problem">
+          <h3>Leads get expensive over a week</h3>
+          <p class="what">CPA drifts up a few dollars a day. No single day looks bad enough to check.</p>
+          <div class="fix"><span class="label">How it flags it</span><p>Cost per conversion over your limit across a window, once spend is meaningful.</p><code>CPA $55 over 5 days (limit $50)</code></div>
         </div>
-        <div class="rule">
-          <span class="kicker">Low CTR</span>
-          <h3>A creative has worn out</h3>
-          <p class="says">CTR 0.42% over 7 days (floor 0.60%)</p>
+        <div class="problem">
+          <h3>A creative wears out</h3>
+          <p class="what">The same audience has seen the ad too often. Clicks fall away before conversions do.</p>
+          <div class="fix"><span class="label">How it flags it</span><p>Click-through rate under your floor over 7 days, with enough impressions to trust it.</p><code>CTR 0.42% over 7 days (floor 0.60%)</code></div>
         </div>
-        <div class="rule">
-          <span class="kicker">Budget pace</span>
+        <div class="problem">
           <h3>The month will end over budget</h3>
-          <p class="says">On pace for $3,603 against $3,000</p>
-        </div>
-        <div class="rule">
-          <span class="kicker">Repeats</span>
-          <h3>Seen it already? It stays quiet</h3>
-          <p>Acknowledge or snooze an alert from Slack. It comes back only if it gets 20% worse.</p>
+          <p class="what">Every day looks fine. Added up, the client goes 20% over and the margin goes with it.</p>
+          <div class="fix"><span class="label">How it flags it</span><p>Projects month-end spend from the last 7 days and compares it with the client's budget.</p><code>On pace for $3,603 against $3,000</code></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band" id="how">
+  <section class="section" id="how">
     <div class="wrap">
-      <div class="section-head">
-        <h2>Set up in an afternoon</h2>
-        <p>Every step happens in the browser, with a Test button that tells you in plain words what to fix. No terminal, no reading docs.</p>
+      <div class="head">
+        <div>
+          <span class="label eyebrow">SETUP</span>
+          <h2>Running in an afternoon. <span>No terminal.</span></h2>
+        </div>
+        <p>Every step happens in the browser, with a Test button that says in plain words what to fix if something is off.</p>
       </div>
       <ol class="steps">
         <li>
-          <span class="n">1</span>
+          <span class="n">STEP 01</span>
           <h3>Deploy your own copy</h3>
-          <p>One click on Railway creates the app and its database in your account. Your keys and data never leave it.</p>
-          <span class="time mono">About 5 minutes</span>
+          <p>One click on Railway creates the app and its database in your account. Your keys and client data stay there.</p>
+          <span class="label time">~5 MIN</span>
         </li>
         <li>
-          <span class="n">2</span>
+          <span class="n">STEP 02</span>
           <h3>Connect your accounts</h3>
-          <p>Meta Ads, Google Ads (a script the app writes for you) or a CSV export. Then Slack for the morning message.</p>
-          <span class="time mono">About 15 minutes</span>
+          <p>Meta Ads, Google Ads (through a script the app writes for you) or a CSV export. Then Slack for the morning message.</p>
+          <span class="label time">~15 MIN</span>
         </li>
         <li>
-          <span class="n">3</span>
+          <span class="n">STEP 03</span>
           <h3>Pick clients and limits</h3>
           <p>Tick the accounts to watch, add monthly budgets, adjust the rules. The first digest arrives the next morning.</p>
-          <span class="time mono">About 10 minutes</span>
+          <span class="label time">~10 MIN</span>
         </li>
       </ol>
     </div>
   </section>
 
-  <section class="band">
+  <section class="section">
     <div class="wrap">
-      <div class="section-head">
-        <h2>Built to be trusted with client accounts</h2>
-        <p>Agencies hand it access to live ad accounts, so it is strict about what it touches.</p>
+      <div class="head">
+        <div>
+          <span class="label eyebrow">TRUST</span>
+          <h2>Built to sit next to client accounts.</h2>
+        </div>
+        <p>It reads live ad accounts, so it is strict about what it touches and honest about what it couldn't check.</p>
       </div>
       <div class="trust">
         <div><h3>Read-only</h3><p>It never pauses an ad or changes a budget in Meta, Google Ads or Analytics. It flags; a person decides.</p></div>
-        <div><h3>Your keys stay yours</h3><p>Each agency runs its own copy. Keys are encrypted in your database and shown only as the last 4 characters.</p></div>
-        <div><h3>Never a false all-clear</h3><p>If an account can't be checked, the digest says so by name. If nothing could be checked, it says the check didn't run.</p></div>
+        <div><h3>Your keys stay yours</h3><p>Each agency runs its own copy. Keys are encrypted in your database and only the last 4 characters are ever shown.</p></div>
+        <div><h3>No false all-clear</h3><p>If an account can't be checked, the digest names it. If nothing could be checked, it says the check didn't run.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="band">
+  <section class="section">
     <div class="wrap">
-      <div class="section-head">
-        <h2>Also inside the same app</h2>
-        <p>Turn these on when you're ready. Both are optional.</p>
+      <div class="head">
+        <div>
+          <span class="label eyebrow">ALSO INSIDE</span>
+          <h2>Two more tools, <span>when you're ready.</span></h2>
+        </div>
+        <p>Both run in the same app and stay off until you turn them on.</p>
       </div>
       <div class="more">
         <div>
-          <span class="kicker">Client reporting</span>
+          <span class="label">CLIENT REPORTING</span>
           <h3>Weekly reports you approve before they send</h3>
-          <p>Figures are computed in code, AI writes a short summary, and every number in it is checked against the data. A wrong figure blocks the send.</p>
+          <p>Figures come from code, AI writes a short summary, and every number in it is checked against the data. A wrong figure blocks the send.</p>
         </div>
         <div>
-          <span class="kicker">Onboarding</span>
+          <span class="label">ONBOARDING</span>
           <h3>One form sets up a new client</h3>
-          <p>Drive folder, ClickUp list, Slack channel and welcome email from a single intake form. If a step fails, retry picks up where it stopped, without duplicates.</p>
+          <p>Drive folder, ClickUp list, Slack channel and welcome email from a single intake form. A failed step retries where it stopped, without duplicates.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band" id="get">
-    <div class="wrap offer">
+  <section class="final" id="get">
+    <div class="wrap">
       <div>
-        <p class="kicker">Get it</p>
-        <h2>Free to run. <span>Or have it set up for you.</span></h2>
-        <p class="lead">Leave your email and you'll get the deploy link and a short setup video. If you'd rather not touch it, book a setup call and it'll be running on your accounts the same day.</p>
+        <span class="label eyebrow">GET IT</span>
+        <h2>Free to run. <span>Or set up for you.</span></h2>
+        <p class="sub">Leave your email and you'll get the deploy link and a short setup video. If you'd rather not touch it, book a call and it'll be running on your accounts the same day.</p>
         <div class="ctas">
-          <a class="btn" id="get-link" href="#get" data-cta>Send me the deploy link</a>
+          <a class="btn btn-primary" href="#get" data-cta>Send me the deploy link <span class="arrow">→</span></a>
+          <a class="btn btn-secondary" href="https://thedarkhorse.dev/contact">Book a setup call</a>
         </div>
         <div class="contact">
-          <span class="kicker">Or email</span>
+          <span class="label">OR EMAIL</span>
           <span class="addr" id="addr">mohammed@thedarkhorse.dev</span>
-          <button class="copy" type="button" id="copy-addr">Copy</button>
+          <button class="copy" type="button" id="copy-addr">COPY</button>
         </div>
-        <p class="fine" id="copy-note" role="status" aria-live="polite"></p>
+        <p class="note" id="copy-note" role="status" aria-live="polite"></p>
       </div>
       <div class="ladder">
-        <div><b>Self-host</b><span>Free</span><p>All three tools, your own copy, hosting paid to Railway (about $5 a month).</p></div>
-        <div><b>Done-for-you setup</b><span>One call</span><p>Connected to your Meta, Google Ads and Slack, rules tuned to your clients.</p></div>
-        <div><b>Custom automations</b><span>Project</span><p>Invoice chasing, extra rules, other tools your team lives in.</p></div>
+        <div><b>Self-host</b><span>FREE</span><p>All three tools in your own copy. Hosting is paid to Railway, about $5 a month.</p></div>
+        <div><b>Done-for-you setup</b><span>ONE CALL</span><p>Connected to your Meta, Google Ads and Slack, with rules tuned to your clients.</p></div>
+        <div><b>Custom automations</b><span>PROJECT</span><p>Invoice chasing, extra rules, and the other tools your team lives in.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="band">
+  <section class="section" id="faq">
     <div class="wrap">
-      <div class="section-head">
-        <h2>Questions agencies ask</h2>
-        <p></p>
+      <div class="head">
+        <div>
+          <span class="label eyebrow">FAQ</span>
+          <h2>Questions agencies ask.</h2>
+        </div>
       </div>
       <div class="faq">
-        <details><summary>Is it really free?</summary><p>Yes. You run your own copy. The only cost is hosting, about $5 a month on Railway, plus an AI key if you want report summaries (Groq has a free tier).</p></details>
+        <details><summary>Is it really free?</summary><p>Yes. You run your own copy. The only costs are hosting, about $5 a month on Railway, and an AI key if you want report summaries (Groq has a free tier).</p></details>
         <details><summary>Do I need a developer?</summary><p>No. Setup is a series of browser steps. Each one has a Test button, and every error says what happened and exactly what to click to fix it.</p></details>
         <details><summary>Which ad platforms does it read?</summary><p>Meta Ads directly, Google Ads through a short script the app generates with your details filled in, and anything else through a CSV export.</p></details>
-        <details><summary>Can it change my campaigns?</summary><p>No. It only reads. The only things it writes to are the tools you connect for output: Slack, email, Drive and ClickUp.</p></details>
+        <details><summary>Can it change my campaigns?</summary><p>No. It only reads. The only places it writes are the tools you connect for output: Slack, email, Drive and ClickUp.</p></details>
         <details><summary>Where does my data go?</summary><p>Into your own database in your own Railway account. Nothing is shared with TheDarkHorse or with other agencies.</p></details>
       </div>
     </div>
@@ -360,14 +409,14 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
 <footer>
   <div class="wrap">
-    <span>Built by TheDarkHorse · automations for marketing agencies</span>
-    <a href="https://www.linkedin.com/in/mohammed-mecheria/">Mohammed Mecheria on LinkedIn</a>
+    <span class="label">BUILT BY THEDARKHORSE · AUTOMATIONS FOR MARKETING AGENCIES</span>
+    <span class="label"><a href="https://thedarkhorse.dev">thedarkhorse.dev</a> · <a href="https://www.linkedin.com/in/mohammed-mecheria/">LinkedIn</a></span>
   </div>
 </footer>
 
 <script>
-// Set this to your form's public link (Tally, Typeform, Google Forms) to collect emails.
-// Until it is set, the buttons scroll to the contact section.
+// Paste your sign-up form's public link here (Tally, Typeform, Google Forms) to collect emails.
+// Until it is set, the "Get the app" buttons scroll to the contact section.
 var SIGNUP_FORM_URL = '';
 
 (function () {
@@ -381,14 +430,14 @@ var SIGNUP_FORM_URL = '';
   var btn = document.getElementById('copy-addr');
   var note = document.getElementById('copy-note');
   btn.addEventListener('click', function () {
-    var text = document.getElementById('addr').textContent;
-    var done = function () { btn.textContent = 'Copied'; note.textContent = ''; };
+    var el = document.getElementById('addr');
+    var done = function () { btn.textContent = 'COPIED'; note.textContent = ''; };
     var fallback = function () {
-      var r = document.createRange(); r.selectNodeContents(document.getElementById('addr'));
+      var r = document.createRange(); r.selectNodeContents(el);
       var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
       note.textContent = 'Selected. Press Ctrl+C or Cmd+C to copy.';
     };
-    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+    try { navigator.clipboard.writeText(el.textContent).then(done, fallback); } catch (e) { fallback(); }
   });
 })();
 </script>
