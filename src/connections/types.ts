@@ -6,7 +6,13 @@ export type ConnectionKind = 'meta_ads' | 'google_ads_script' | 'csv' | 'slack' 
 
 export type TestResult =
   | { ok: true; summary: string; details?: Record<string, unknown> }
-  | { ok: false; code: ErrorCode; message: string; fix: string };
+  | {
+      ok: false; code: ErrorCode; message: string; fix: string;
+      /** The provider's own words, when they help (never a secret). */
+      providerSaid?: string;
+      /** Values the user can pick instead, like the models their key can use. */
+      options?: string[];
+    };
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 

@@ -41,6 +41,7 @@ export const TestOutcome = (props: { result: TestResult | null | undefined; chil
     <div class="notice" role="alert">
       <strong>{r.message}</strong>
       <span>{r.fix}</span>
+      {r.providerSaid ? <span>Your provider said: "{r.providerSaid}"</span> : null}
     </div>
   );
 };

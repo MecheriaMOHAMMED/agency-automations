@@ -3,7 +3,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { accessToken, ga4Sessions, mapGa4Error, parseServiceAccount, signJwt } from '../src/connectors/ga4.js';
-import { mapAiError, testAi } from '../src/outputs/ai.js';
+import { mapAiError, providerMessage, testAi } from '../src/outputs/ai.js';
 import { mapSmtpError, testSmtp, type MailTransport } from '../src/outputs/email.js';
 import { kpiLine, numbersOnlyDraft, periodLabel } from '../src/reporting/draft.js';
 import { buildFacts, previousPeriod, type FactRow, type Facts } from '../src/reporting/facts.js';
@@ -179,6 +179,18 @@ describe('AI provider', () => {
     expect(mapAiError(404, { error: { code: 'model_not_found' } })).toMatchObject({ code: 'ai_model_missing' });
     expect(mapAiError(429, { error: { message: 'You exceeded your current quota' } })).toMatchObject({ code: 'ai_quota' });
     expect(mapAiError(500, {})).toBeNull();
+  });
+  it('masks anything that looks like a key in the provider message', () => {
+    expect(providerMessage({ error: { message: 'Incorrect API key provided: sk-proj-abcdef123456.' } })).toBe('Incorrect API key provided: [key].');
+    expect(providerMessage({})).toBeNull();
+  });
+  it('when the model is rejected and the model list cannot be read, says so without a list', async () => {
+    const f = async (url: string) => (url.endsWith('/models')
+      ? new Response('nope', { status: 500 })
+      : new Response(JSON.stringify({ error: { message: 'model gone', code: 'model_not_found' } }), { status: 404 }));
+    const r = await testAi(cfg, f);
+    expect(r).toMatchObject({ ok: false, code: 'ai_model_missing', providerSaid: 'model gone' });
+    expect(r.ok ? null : r.options).toBeUndefined();
   });
   it('tests with a one-line request', async () => {
     expect(await testAi(cfg, reply(200, { choices: [{ message: { content: 'OK' } }] }))).toMatchObject({ ok: true, summary: 'Connected to Groq (free tier), model m.' });

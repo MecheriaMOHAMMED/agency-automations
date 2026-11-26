@@ -296,6 +296,36 @@ describe('screens', () => {
     expect(setup).toContain('Turn on reports per client');
   });
 
+  it('a rejected model lists the models the key can use; the key is kept, so picking one needs no new paste', async () => {
+    const cookie = await owner();
+    const base = h.fetch;
+    h.fetch = async (url, init) => {
+      if (url.endsWith('/models')) {
+        expect(new Headers(init?.headers).get('authorization')).toBe('Bearer gsk_test_key_1234');
+        return new Response(JSON.stringify({ data: [{ id: 'openai/gpt-oss-20b' }, { id: 'whisper-large-v3' }, { id: 'llama-3.1-8b-instant' }] }));
+      }
+      if (url.includes('/chat/completions') && JSON.parse(String(init!.body)).model === 'blocked-model') {
+        return new Response(JSON.stringify({ error: { message: 'The model `blocked-model` does not exist or you do not have access to it.', code: 'model_not_found' } }), { status: 404 });
+      }
+      return base(url, init);
+    };
+    const groq = { provider: 'groq', baseUrl: 'https://api.groq.test/openai/v1' };
+    const rejected = await post('/setup/ai', { ...groq, apiKey: 'gsk_test_key_1234', model: 'blocked-model' }, cookie);
+    expect(rejected.status).toBe(400);
+    const html = await rejected.text();
+    expect(html).toContain('Models your key can use');
+    expect(html).toContain('data-model="llama-3.1-8b-instant"');
+    expect(html).toContain('data-model="openai/gpt-oss-20b"');
+    expect(html).not.toContain('whisper-large-v3');
+    expect(html).toContain('Your provider said:');
+    expect(html).toContain('does not exist or you do not have access to it.');
+    expect(await h.vault.get(KEYS.aiKey)).toBe('gsk_test_key_1234');
+
+    const picked = await post('/setup/ai', { ...groq, apiKey: '', model: 'llama-3.1-8b-instant' }, cookie);
+    expect(await picked.text()).toContain('Connected to Groq (free tier), model llama-3.1-8b-instant.');
+    h.fetch = base;
+  });
+
   it('report settings validate; Draft now opens the report; Approve sends it; the print page renders', async () => {
     const cookie = await owner();
     const settings = `/reporting/clients/${encodeURIComponent(CLIENT)}`;

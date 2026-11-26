@@ -68,6 +68,10 @@ export async function setupAi(d: ConnDeps, input: AiInput): Promise<TestResult> 
   if (result.ok) {
     await d.vault.set(KEYS.aiConfig, JSON.stringify(cfg));
     if (input.apiKey.trim()) await d.vault.set(KEYS.aiKey, apiKey);
+  } else if (result.options?.length && input.apiKey.trim()) {
+    // The provider listed models for this key, so the key is good: keep it, so picking a model
+    // doesn't mean pasting the key again.
+    await d.vault.set(KEYS.aiKey, apiKey);
   }
   await recordTest(d.db, 'ai', result, d.now());
   return result;

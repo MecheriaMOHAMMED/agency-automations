@@ -123,8 +123,17 @@ export const AiStepPage = (props: { record: ConnectionRecord | null; config: { p
         </div>
       </form>
       <TestOutcome result={props.result ?? (props.record?.status === 'ok' ? { ok: true as const, summary: props.record.summary ?? 'Connected.' } : null)} />
+      {props.result && !props.result.ok && props.result.options?.length ? (
+        <div class="card stack" aria-label="Models your key can use">
+          <h2>Models your key can use</h2>
+          <p class="muted">Click one to put it in the Model box, then click Save and test. Your key is saved, so you don't need to paste it again.</p>
+          <div class="row-gap">
+            {props.result.options.map((m) => <button class="btn small-btn pick-model" type="button" data-model={m}>{m}</button>)}
+          </div>
+        </div>
+      ) : null}
       <Stuck />
-      <script dangerouslySetInnerHTML={{ __html: `document.getElementById('provider').addEventListener('change',function(e){var o=e.target.selectedOptions[0];document.getElementById('base-url').value=o.dataset.url;document.getElementById('model').value=o.dataset.model;});` }} />
+      <script dangerouslySetInnerHTML={{ __html: `document.getElementById('provider').addEventListener('change',function(e){var o=e.target.selectedOptions[0];document.getElementById('base-url').value=o.dataset.url;document.getElementById('model').value=o.dataset.model;});document.querySelectorAll('.pick-model').forEach(function(b){b.addEventListener('click',function(){var m=document.getElementById('model');m.value=b.dataset.model;m.focus();m.scrollIntoView({block:'center'});});});` }} />
     </div>
   );
 };
