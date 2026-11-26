@@ -414,6 +414,85 @@ footer a:hover { color: var(--gold-hi); }
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+// Motion, in the same language as thedarkhorse.dev: headline lines rise in, the last line warms to gold,
+// then the copy, buttons and the product board follow; the digest's numbers count up and its trend lines draw.
+// Further down, rows and cards rise in once as they reach the viewport. Everything is visible without JS,
+// and nothing moves for people who ask for reduced motion.
+(function () {
+  if (!window.gsap) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var gsap = window.gsap;
+  if (window.ScrollTrigger) gsap.registerPlugin(window.ScrollTrigger);
+
+  var start = function () {
+    var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+    // Hero: lines stagger up, then the gold line warms from light to gold.
+    tl.from('.hero .chip', { y: 16, opacity: 0, duration: 0.5 })
+      .from('.hero h1 > span', { y: 60, opacity: 0, duration: 0.9, stagger: 0.08 }, '-=0.25')
+      .fromTo('.hero h1 .l3', { color: '#E5E2E3' }, { color: '#C99A4A', duration: 0.55, ease: 'power2.inOut' }, '>0.1')
+      .from(['.hero .sub', '.hero .ctas > *', '.hero .micro'], { y: 24, opacity: 0, duration: 0.65, stagger: 0.1, ease: 'power2.out' }, '<0.1');
+
+    // Product board slides in from the right (from below on narrow screens), rows follow.
+    var wide = window.matchMedia('(min-width: 1001px)').matches;
+    tl.from('.board', { opacity: 0, x: wide ? 48 : 0, y: wide ? 0 : 28, duration: 0.9 }, 0.35)
+      .from('.board .row', { opacity: 0, x: wide ? 24 : 0, y: wide ? 0 : 12, duration: 0.6, stagger: 0.12 }, '-=0.45');
+
+    // Numbers count up to their values, keeping two digits.
+    document.querySelectorAll('.nums .num b').forEach(function (el) {
+      var end = parseInt(el.textContent, 10) || 0;
+      var o = { v: 0 };
+      tl.to(o, { v: end, duration: 1.1, ease: 'power2.out', onUpdate: function () { el.textContent = String(Math.round(o.v)).padStart(2, '0'); } }, 0.75);
+    });
+
+    // Trend lines draw left to right; the end marker pops in after.
+    document.querySelectorAll('.board .ln').forEach(function (p, i) {
+      var len = p.getTotalLength ? p.getTotalLength() : 200;
+      tl.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, 1.0 + i * 0.12);
+    });
+    tl.from('.board .pt', { scale: 0, transformOrigin: '50% 50%', duration: 0.3, stagger: 0.12, ease: 'back.out(3)' }, 1.75);
+
+    // Backstop: a page opened in a background tab (or a stalled frame loop) shows the finished hero, never a half-built one.
+    if (document.hidden) tl.progress(1);
+    setTimeout(function () { if (tl.progress() < 1) tl.progress(1); }, 3500);
+
+    if (!window.ScrollTrigger) return;
+    var reveal = function (targets, trigger, extra) {
+      var els = gsap.utils.toArray(targets);
+      if (!els.length) return;
+      gsap.from(els, Object.assign({
+        y: 32, opacity: 0, duration: 0.8, ease: 'power3.out', stagger: 0.1,
+        scrollTrigger: { trigger: trigger || els[0], start: 'top 85%', once: true },
+      }, extra || {}));
+    };
+    gsap.utils.toArray('.section .head, .final .wrap > div:first-child').forEach(function (h) { reveal(h.children, h); });
+    gsap.utils.toArray('.problem').forEach(function (row) { reveal(row.children, row, { stagger: 0.12 }); });
+    reveal('.steps li', '.steps', { stagger: 0.12 });
+    reveal('.trust > div', '.trust', { stagger: 0.12 });
+    reveal('.more > div', '.more', { stagger: 0.12 });
+    reveal('.ladder > div', '.ladder', { y: 20, stagger: 0.1 });
+    reveal('.faq details', '.faq', { y: 16, stagger: 0.06, duration: 0.6 });
+
+    // The rule examples type in like the digest line they quote.
+    gsap.utils.toArray('.problem .fix code').forEach(function (code) {
+      var full = code.textContent;
+      var o = { n: 0 };
+      gsap.to(o, {
+        n: full.length, duration: Math.min(1.2, full.length * 0.03), ease: 'none',
+        scrollTrigger: { trigger: code, start: 'top 85%', once: true },
+        onStart: function () { code.textContent = ''; },
+        onUpdate: function () { code.textContent = full.slice(0, Math.round(o.n)); },
+        onComplete: function () { code.textContent = full; },
+      });
+    });
+  };
+
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+})();
+</script>
 <script>
 // Paste your sign-up form's public link here (Tally, Typeform, Google Forms) to collect emails.
 // Until it is set, the "Get the app" buttons scroll to the contact section.
