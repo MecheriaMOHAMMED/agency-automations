@@ -1,6 +1,6 @@
 // One watcher run for the agency's real accounts: sync Meta, check every watched client, store the
 // run, post the digest to Slack. A client whose data could not be read is a failure in the digest,
-// never a clean account (CLAUDE.md hard rule 3).
+// never a clean account.
 import { getConnection, recordTest, updateDetails } from '../connections/store.js';
 import { safeTest, type FetchLike, type TestResult } from '../connections/types.js';
 import { META_SOURCE, syncMetaAccount } from '../connectors/meta.js';

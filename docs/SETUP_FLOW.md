@@ -1,6 +1,6 @@
 # SETUP_FLOW — Every step a user takes, and every error they can see
 
-This is the source of truth for the wizard's wording, the Connections page and the error catalogue (`src/web/wizard/*`, `src/connectors/*`, `src/outputs/*`). It implements CLAUDE.md hard rule 7, "No debugging for users":
+This is the source of truth for the wizard's wording, the Connections page and the error catalogue (`src/web/wizard/*`, `src/connectors/*`, `src/outputs/*`). It implements the "No debugging for users" rule:
 
 - Every step tells the user exactly where to click, one action per line.
 - Everything they would otherwise copy by hand is generated for them, with their values filled in.

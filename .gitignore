@@ -6,3 +6,11 @@ out/
 *.db-shm
 .env
 .data/
+
+# private notes, kept local
+CLAUDE.md
+.claude/
+site/LINKEDIN.md
+docs/BUILD_PLAN.md
+docs/OPEN_QUESTIONS.md
+docs/specs/watcher-v0-build-plan.md

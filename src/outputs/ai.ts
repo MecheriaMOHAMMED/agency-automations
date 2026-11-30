@@ -1,5 +1,5 @@
 // The AI provider: any OpenAI-compatible /chat/completions endpoint, over plain fetch. Used only to
-// write report summaries (CLAUDE.md hard rule 5); every number it writes is checked afterwards.
+// write report summaries; every number it writes is checked afterwards.
 import { fail, type FetchLike, type TestResult } from '../connections/types.js';
 
 export interface AiConfig {

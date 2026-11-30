@@ -1,7 +1,7 @@
 // The daily schedule. Once a minute it asks: is it past the agency's check time today, in the agency's
 // timezone, and has today's scheduled run not been claimed? Claiming inserts the run row first, under
 // the unique "once per workflow, client and period" index, so two processes can never both run it.
-// This is one of the few places that reads the wall clock (CLAUDE.md hard rule 2).
+// This is one of the few places that reads the wall clock.
 import { localTime } from '../domain/localtime.js';
 import type { Db } from '../store/db.js';
 import { listLiveClients } from '../store/live.js';

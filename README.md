@@ -39,7 +39,7 @@ Open your Railway project and click **Redeploy**. Your data and settings stay.
 
 ## For developers
 
-TypeScript on Node 20+, Hono, Postgres (PGlite locally and in tests). Read `CLAUDE.md`, then `docs/`.
+TypeScript on Node 20+, Hono, Postgres (PGlite locally and in tests). Start with `docs/SPEC.md`.
 
 ```
 npm install

@@ -166,7 +166,7 @@ Failure wording (mandatory):
 
 Every digest ends with `Sample data` when the run uses the demo agency.
 
-Formats: `text` (monospace-friendly), `slack` (Block Kit JSON with section blocks and a divider between clients; buttons are included as `action_id`s `ack:<id>`, `snooze1:<id>`, `snooze3:<id>`, `snooze7:<id>`, but nothing handles them in this build), `html` (single self-contained file, brand in `CLAUDE.md`).
+Formats: `text` (monospace-friendly), `slack` (Block Kit JSON with section blocks and a divider between clients; buttons are included as `action_id`s `ack:<id>`, `snooze1:<id>`, `snooze3:<id>`, `snooze7:<id>`, but nothing handles them in this build), `html` (single self-contained file).
 
 ## 11. CLI behaviour
 

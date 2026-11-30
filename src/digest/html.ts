@@ -1,4 +1,4 @@
-// Static, self-contained HTML preview. Brand per CLAUDE.md: dark, amber only on category labels and figures.
+// Static, self-contained HTML preview. Dark, amber only on category labels and figures.
 import {
   DID_NOT_RUN,
   failedLine,

@@ -161,7 +161,7 @@ New in build 1:
 - **Buttons:** the Slack buttons and the in-app buttons update alerts. `acknowledged_by` records who acknowledged.
 - **"Run check now"** runs for the agency-local today and is stored as a normal run. A second scheduled run for the same date is rejected.
 - **No ad sets:** a client with no watched ad sets is listed as "Nothing to check" in the app and is not counted as clear.
-- **One digest per agency** for now. Per-buyer digests are noted in `OPEN_QUESTIONS`.
+- **One digest per agency** for now. Per-buyer digests may come later.
 
 ## 9. Tool 2 — Client reporting
 
