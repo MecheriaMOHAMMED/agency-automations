@@ -367,9 +367,9 @@ footer a:hover { color: var(--gold-hi); }
       <div>
         <span class="label eyebrow">GET IT</span>
         <h2>Free to run. <span>Or set up for you.</span></h2>
-        <p class="sub">Leave your email and you'll get the deploy link and a short setup video. If you'd rather not touch it, book a call and it'll be running on your accounts the same day.</p>
+        <p class="sub">One click deploys your own copy on Railway, and the app walks you through the rest. If you'd rather not touch it, book a call and it'll be running on your accounts the same day.</p>
         <div class="ctas">
-          <a class="btn btn-primary" href="#get" data-cta>Send me the deploy link <span class="arrow">→</span></a>
+          <a class="btn btn-primary" href="#get" data-cta>Deploy on Railway <span class="arrow">→</span></a>
           <a class="btn btn-secondary" href="https://thedarkhorse.dev/contact">Book a setup call</a>
         </div>
         <div class="contact">
@@ -493,14 +493,16 @@ footer a:hover { color: var(--gold-hi); }
 })();
 </script>
 <script>
-// Paste your sign-up form's public link here (Tally, Typeform, Google Forms) to collect emails.
-// Until it is set, the "Get the app" buttons scroll to the contact section.
+// The "Get the app" buttons open the Railway deploy page (with your referral code).
+// To collect emails first, paste a sign-up form link (Tally, Typeform, Google Forms) in SIGNUP_FORM_URL.
+var DEPLOY_URL = 'https://railway.com/deploy/SEj4MU?referralCode=JSKKeO&utm_medium=integration&utm_source=template&utm_campaign=generic';
 var SIGNUP_FORM_URL = '';
 
 (function () {
-  if (SIGNUP_FORM_URL) {
+  var CTA_URL = SIGNUP_FORM_URL || DEPLOY_URL;
+  if (CTA_URL) {
     document.querySelectorAll('[data-cta]').forEach(function (a) {
-      a.setAttribute('href', SIGNUP_FORM_URL);
+      a.setAttribute('href', CTA_URL);
       a.setAttribute('target', '_blank');
       a.setAttribute('rel', 'noopener');
     });

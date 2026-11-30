@@ -10,7 +10,7 @@ Built by TheDarkHorse. Questions or a new automation: **mohammed@thedarkhorse.de
 
 ## Set it up (no technical skills needed)
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template/REPLACE_WITH_TEMPLATE_CODE)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/SEj4MU?referralCode=JSKKeO&utm_medium=integration&utm_source=template&utm_campaign=generic)
 
 1. Click **Deploy on Railway** and sign in to Railway.
 2. Click **Deploy**. Railway creates the app and its database. You type nothing.
