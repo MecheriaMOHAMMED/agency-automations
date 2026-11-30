@@ -36,9 +36,22 @@ describe('local time and due checks', () => {
 describe('scheduler', () => {
   it('claims a period once: a second claim for the same day is rejected', async () => {
     await setupLiveAgency(store.db);
-    expect(await claimScheduledRun(store.db, '2026-11-16', T0.toISOString())).toBe(scheduledRunId('2026-11-16'));
-    expect(await claimScheduledRun(store.db, '2026-11-16', T0.toISOString())).toBeNull();
-    expect(await claimScheduledRun(store.db, '2026-11-17', T0.toISOString())).toBe(scheduledRunId('2026-11-17'));
+    expect(await claimScheduledRun(store.db, '2026-11-16', '07:00', T0, 'UTC')).toBe(scheduledRunId('2026-11-16', '07:00'));
+    expect(await claimScheduledRun(store.db, '2026-11-16', '07:00', T0, 'UTC')).toBeNull();
+    expect(await claimScheduledRun(store.db, '2026-11-17', '07:00', T0, 'UTC')).toBe(scheduledRunId('2026-11-17', '07:00'));
+  });
+
+  it('moving the check time later the same day schedules one more run; moving it earlier does not', async () => {
+    const vault = await setupLiveAgency(store.db); // timezone UTC, check time 07:00
+    const fx = metaFixture();
+    expect(await tick(deps(store.db, vault, metaFetch(fx), new Date('2026-11-16T10:10:00Z')))).toBe('ran');
+    await store.db.query(`UPDATE agency SET check_time = '11:22'`);
+    expect(await tick(deps(store.db, vault, metaFetch(fx), new Date('2026-11-16T11:21:00Z')))).toBe('not_due');
+    expect(await tick(deps(store.db, vault, metaFetch(fx), new Date('2026-11-16T11:22:00Z')))).toBe('ran');
+    expect(await tick(deps(store.db, vault, metaFetch(fx), new Date('2026-11-16T11:40:00Z')))).toBe('already_claimed');
+    await store.db.query(`UPDATE agency SET check_time = '09:00'`);
+    expect(await tick(deps(store.db, vault, metaFetch(fx), new Date('2026-11-16T12:00:00Z')))).toBe('already_claimed');
+    expect((await store.db.query(`SELECT 1 FROM runs WHERE trigger = 'schedule'`)).length).toBe(2);
   });
 
   it('runs when due, then never again that day; manual runs are not blocked', async () => {
@@ -50,7 +63,7 @@ describe('scheduler', () => {
     expect(await tick(deps(store.db, vault, metaFetch(fx), T0))).toBe('ran');
     expect(await tick(deps(store.db, vault, metaFetch(fx), new Date('2026-11-16T09:00:00Z')))).toBe('already_claimed');
     const run = (await store.db.query<{ trigger: string; status: string; clients_checked: number }>(
-      `SELECT trigger, status, clients_checked FROM runs WHERE id = $1`, [scheduledRunId('2026-11-16')],
+      `SELECT trigger, status, clients_checked FROM runs WHERE id = $1`, [scheduledRunId('2026-11-16', '07:00')],
     ))[0];
     expect(run).toEqual({ trigger: 'schedule', status: 'ok', clients_checked: 5 });
     await runWatcher(deps(store.db, vault, metaFetch(fx)), { checkDate: '2026-11-16' });

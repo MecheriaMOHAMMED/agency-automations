@@ -11,16 +11,31 @@ import { processReminders, runDueReports, type ReportingDeps } from '../reportin
 
 export type TickOutcome = 'no_agency' | 'not_due' | 'nothing_to_check' | 'already_claimed' | 'ran' | 'failed';
 
-export const scheduledRunId = (date: string): string => `sched-watcher-${date}`;
+export const scheduledRunId = (date: string, checkTime: string): string =>
+  `sched-watcher-${date}-${checkTime.replace(':', '')}`;
 
-/** Claims today's scheduled run. Returns its id, or null when it was already claimed. */
-export async function claimScheduledRun(db: Db, date: string, nowIso: string): Promise<string | null> {
+/**
+ * Claims today's scheduled run for this check time. Returns its id, or null when a scheduled run
+ * already started today at or after the check time. So moving the time later in the day (07:00 → 11:22,
+ * after the 07:00 run) schedules one more run at the new time, while restarts and retries never send
+ * a second digest for the same time.
+ */
+export async function claimScheduledRun(
+  db: Db, date: string, checkTime: string, now: Date, timeZone: string,
+): Promise<string | null> {
+  const earlier = await db.query<{ started_at: string }>(
+    `SELECT started_at FROM runs WHERE workflow = 'watcher' AND trigger = 'schedule' AND check_date = $1`, [date],
+  );
+  if (earlier.some((r) => {
+    const at = localTime(new Date(r.started_at), timeZone);
+    return at.date === date && at.time >= checkTime;
+  })) return null;
   const rows = await db.query<{ id: string }>(
     `INSERT INTO runs (id, workflow, period_key, trigger, check_date, started_at, finished_at, status,
                        clients_checked, clients_failed, agency_id)
-     VALUES ($1, 'watcher', $2, 'schedule', $2, $3, $3, 'running', 0, 0, $4)
+     VALUES ($1, 'watcher', $2, 'schedule', $3, $4, $4, 'running', 0, 0, $5)
      ON CONFLICT DO NOTHING RETURNING id`,
-    [scheduledRunId(date), date, nowIso, MAIN_AGENCY_ID],
+    [scheduledRunId(date, checkTime), `${date} ${checkTime}`, date, now.toISOString(), MAIN_AGENCY_ID],
   );
   return rows[0]?.id ?? null;
 }
@@ -34,7 +49,7 @@ export async function tick(deps: WatcherDeps): Promise<TickOutcome> {
   const local = localTime(now, agency.timezone);
   if (!isDue(local.time, agency.checkTime)) return 'not_due';
   if ((await listLiveClients(deps.db, { watchedOnly: true })).length === 0) return 'nothing_to_check';
-  const runId = await claimScheduledRun(deps.db, local.date, now.toISOString());
+  const runId = await claimScheduledRun(deps.db, local.date, agency.checkTime, now, agency.timezone);
   if (!runId) return 'already_claimed';
   try {
     await runWatcher(deps, { checkDate: local.date, runId });
