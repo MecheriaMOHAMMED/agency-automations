@@ -63,10 +63,20 @@ function wrapPostgres(sql: Sql, root: postgres.Sql | null): Db {
   return db;
 }
 
+/**
+ * JSON parameters arrive already encoded (call sites pass `JSON.stringify(...)` with a `::jsonb` cast,
+ * which PGlite stores as-is). postgres.js would stringify them a second time and store a JSON string
+ * instead of an object, so strings pass through untouched here.
+ */
+export const serializeJsonParam = (x: unknown): string => (typeof x === 'string' ? x : JSON.stringify(x));
+
 /** A pooled connection to a real Postgres server. */
 export function postgresDb(url: string): Db {
   const sql = postgres(url, {
     max: 5,
+    types: {
+      json: { to: 114, from: [114, 3802], serialize: serializeJsonParam, parse: (x: string) => JSON.parse(x) },
+    } as never,
     ssl: url.includes('sslmode=disable') || /@(localhost|127\.0\.0\.1|[^/]*\.railway\.internal)/.test(url) ? false : 'prefer',
     onnotice: () => {},
   });
