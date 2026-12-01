@@ -180,7 +180,14 @@ footer a:hover { color: var(--gold-hi); }
   .trust div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
   .trust div { padding-bottom: 24px; }
 }
-@media (max-width: 720px) { .nav-links a:not(.btn) { display: none; } }
+.menu-btn { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: var(--r); background: transparent; color: var(--fg); cursor: pointer; }
+.menu-btn svg { width: 22px; height: 22px; }
+.mnav { border-top: 1px solid var(--line); }
+header.nav .mnav .wrap { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-height: 0; text-align: left; padding-top: 4px; padding-bottom: 12px; }
+.mnav a { display: block; text-align: left; text-decoration: none; color: var(--fg); font-size: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.mnav a:last-child { border-bottom: 0; color: var(--gold-hi); }
+@media (max-width: 720px) { .nav-links { gap: 10px; } .nav-links a:not(.btn) { display: none; } .menu-btn { display: inline-flex; } }
+@media (min-width: 721px) { .mnav { display: none; } }
 @media (max-width: 480px) {
   .row { grid-template-columns: 56px minmax(0, 1fr) 62px; }
   .row svg { display: none; }
@@ -198,8 +205,19 @@ footer a:hover { color: var(--gold-hi); }
       <a href="#how">Setup</a>
       <a href="#faq">FAQ</a>
       <a class="btn btn-primary" href="#get" data-cta>Get the app <span class="arrow">→</span></a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
     </nav>
   </div>
+  <nav class="mnav" id="mnav" aria-label="Page" hidden>
+    <div class="wrap">
+      <a href="#catches">What it flags</a>
+      <a href="#how">Setup</a>
+      <a href="#faq">FAQ</a>
+      <a href="#get">Get the app</a>
+    </div>
+  </nav>
 </header>
 
 <main id="top">
@@ -506,6 +524,21 @@ footer a:hover { color: var(--gold-hi); }
 // To collect emails first, paste a sign-up form link (Tally, Typeform, Google Forms) in SIGNUP_FORM_URL.
 var DEPLOY_URL = 'https://railway.com/deploy/SEj4MU?referralCode=JSKKeO&utm_medium=integration&utm_source=template&utm_campaign=generic';
 var SIGNUP_FORM_URL = '';
+
+// Mobile menu: the section links are hidden under 720px, so a menu button opens them.
+(function () {
+  var btn = document.querySelector('.menu-btn');
+  var menu = document.getElementById('mnav');
+  if (!btn || !menu) return;
+  function setOpen(open) {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  btn.addEventListener('click', function () { setOpen(menu.hidden); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) setOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+})();
 
 (function () {
   var CTA_URL = SIGNUP_FORM_URL || DEPLOY_URL;
