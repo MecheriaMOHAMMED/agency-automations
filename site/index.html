@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Morning Ad Watcher</title>
+<title>Agency Automations</title>
 <meta name="description" content="A free, self-hosted watcher for marketing agencies by TheDarkHorse. It checks every ad set against your rules each morning and posts one message with what needs you.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,6 +122,9 @@ header.nav .wrap { display: flex; align-items: center; justify-content: space-be
 .steps h3 { font-weight: 700; font-size: 24px; letter-spacing: -.02em; }
 .steps p { color: var(--muted); }
 .steps .time { margin-top: auto; padding-top: 8px; }
+.video { margin: 40px 0 0; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--card); }
+.video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #131314; }
+.video figcaption { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 20px; color: var(--muted); font-size: 15px; }
 
 /* Trust */
 .trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); }
@@ -318,6 +321,12 @@ footer a:hover { color: var(--gold-hi); }
           <span class="label time">~10 MIN</span>
         </li>
       </ol>
+      <figure class="video">
+        <video controls preload="metadata" playsinline poster="setup-poster.jpg">
+          <source src="setup-video.mp4" type="video/mp4">
+        </video>
+        <figcaption><span class="label">WATCH THE WHOLE SETUP</span><span>3 minutes, every step, demo data</span></figcaption>
+      </figure>
     </div>
   </section>
 
